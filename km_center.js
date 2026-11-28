@@ -39,6 +39,9 @@
       "#kmSheet .kmc-b.now{border-color:#1f9d74;box-shadow:inset 0 0 0 1px #1f9d74}" +
       "#kmSheet .kmc-b b{display:block;font-size:11.5px;letter-spacing:.04em;color:var(--bone,#fff);margin-bottom:3px}" +
       "#kmSheet .kmc-b span{display:flex;justify-content:space-between;gap:4px;color:var(--steel,#9aa)}" +
+      "#kmSheet .kmc-dl{color:inherit;text-decoration:none;border-bottom:1px dashed currentColor}#kmSheet .kmc-dl i{font-style:normal;font-size:10px;opacity:.8}" +
+      "#kmSheet .kmc-src{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 10px;font-size:11.5px;color:var(--steel,#9aa)}" +
+      "#kmSheet .kmc-src a{padding:5px 9px;border-radius:999px;border:1px solid var(--line,rgba(122,130,138,.45));color:#1f8f5f;font-weight:700;text-decoration:none;white-space:nowrap}" +
       "#kmSheet .kmc-ok{color:#1f9d74!important;font-weight:800}#kmSheet .kmc-no{color:#d24b4b!important;font-weight:800}#kmSheet .kmc-na{opacity:.45}" +
       "#kmSheet .kmc-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}" +
       "#kmSheet .kmc-acts>*{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:10px;border:1px solid var(--line,rgba(122,130,138,.4));background:rgba(0,0,0,.08);color:var(--bone,#fff);font:800 12px/1.2 inherit;letter-spacing:.04em;padding:8px;text-align:center;cursor:pointer}" +
@@ -82,6 +85,16 @@
     try { var r = await c.from("dispatch_boards").select("key,data").in("key", keys).eq("port", "lalb"); (r.data || []).forEach(function (x) { ILWU[x.key] = x.data || {}; }); } catch (e) {}
     try { var w = await c.from("wire_call_v2_log").select("k,stop,lo,hi,locked_at,locked_stop,port").in("k", keys); (w.data || []).forEach(function (x) { if (!x.port || x.port === "lalb") WIRE[x.k] = x; }); } catch (e) {}
   }
+  /* where each sheet is downloaded from (same paths the dispatch bot reads) */
+  var ILWU_ROOT = "https://ilwu13.com/wp-content/uploads/simple-file-list/Dispatches/";
+  var PMA_LIST = "https://www.pmanet.org/members/bulletins-and-notices/la-lb-dispatch/";
+  function links(k) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})_\w{3}_(AM|PM)$/.exec(k); if (!m) return { pma: PMA_LIST };
+    var stem = m[2] + m[3] + m[1].slice(2);
+    return m[4] === "AM" ? { pma: PMA_LIST, fin: ILWU_ROOT + "Dayside-Final/" + stem + "D.pdf" }
+      : { pma: PMA_LIST, early: ILWU_ROOT + "Day-Night-Early/" + stem + "E.pdf", fin: ILWU_ROOT + "Nightside-Final/" + stem + "N.pdf" };
+  }
+  function dl(u, t) { return u ? '<a class="kmc-dl" href="' + u + '" target="_blank" rel="noopener">' + t + ' <i>\u2B07</i></a>' : t; }
   function mark(ok, na) { return na ? '<em class="kmc-na">—</em>' : ok ? '<em class="kmc-ok">✓</em>' : '<em class="kmc-no">✗</em>'; }
   function paintBoards() {
     var box = $("kmcBoards"); if (!box) return;
@@ -91,10 +104,11 @@
       var pm = /_PM$/.test(k), fin = !!(ilwu.total || ilwu.boards), early = !!(ilwu.early && (ilwu.early.total || ilwu.early.boards));
       var pma = false; try { pma = !!(A && A.get && A.get(k)) && !(A.partial && A.partial(k)); } catch (e) {}
       var w = WIRE[k] || {}, called = !!(w.stop || w.locked_stop), stop = w.locked_stop || w.stop || "";
+      var L = links(k);
       return '<div class="kmc-b' + (i === d.cur ? " now" : "") + '"><b>' + label(k) + (i === d.cur ? " · NOW" : "") + '</b>' +
-        '<span>PMA ' + mark(pma) + '</span>' +
-        (pm ? '<span>ILWU early ' + mark(early) + '</span>' : "") +
-        '<span>ILWU final ' + mark(fin) + '</span>' +
+        '<span>' + dl(L.pma, "PMA") + mark(pma) + '</span>' +
+        (pm ? '<span>' + dl(L.early, "ILWU early") + mark(early) + '</span>' : "") +
+        '<span>' + dl(L.fin, "ILWU final") + mark(fin) + '</span>' +
         '<span>Call ' + (called ? '<em class="kmc-ok">' + stop + (w.locked_at ? " \uD83D\uDD12" : "") + '</em>' : mark(false)) + '</span></div>';
     }).join("");
     var sel = $("kmcKey");
@@ -118,6 +132,10 @@
     var top = document.createElement("div"); top.id = "kmcTop"; top.className = "kmc-top";
     top.innerHTML = '<div class="kmc-h">⚡ UPDATE THE SYSTEM</div>' +
       '<div class="kmc-boards" id="kmcBoards"></div>' +
+      '<div class="kmc-src">Get the sheets: <a href="' + PMA_LIST + '" target="_blank" rel="noopener">PMA dispatch \u2197</a>' +
+      '<a href="' + ILWU_ROOT + 'Day-Night-Early/" target="_blank" rel="noopener">ILWU early \u2197</a>' +
+      '<a href="' + ILWU_ROOT + 'Dayside-Final/" target="_blank" rel="noopener">ILWU day final \u2197</a>' +
+      '<a href="' + ILWU_ROOT + 'Nightside-Final/" target="_blank" rel="noopener">ILWU night final \u2197</a></div>' +
       '<div class="kmc-acts">' +
       '<label class="go" id="kmcPma">📄 Add PMA sheet<input type="file" id="kmcPmaFile" accept="application/pdf,.pdf,image/*" multiple></label>' +
       '<button type="button" class="go" id="kmcIlwu">✎ ILWU sheet</button>' +
