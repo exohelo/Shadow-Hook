@@ -112,6 +112,28 @@
   }
   function addLetters(code, k) { var m = /^([A-Z])/.exec(code || ""); if (!m) return null; return L[(L.indexOf(m[1]) + Math.round(k)) % 26]; }
 
+  /* the board coming up: its numbers from the prediction's inputs + the ILWU sheet */
+  async function current() {
+    var c = window.SB; if (!c) return null;
+    var w = await c.from("wire_call_v2_log").select("k,d,shift,start_code,inputs,locked_at").eq("port", "lalb").is("locked_at", null).order("d", { ascending: true }).order("shift", { ascending: true }).limit(1);
+    var row = w && w.data && w.data[0];
+    if (!row) { w = await c.from("wire_call_v2_log").select("k,d,shift,start_code,inputs,locked_at").eq("port", "lalb").order("d", { ascending: false }).order("shift", { ascending: false }).limit(1); row = w && w.data && w.data[0]; }
+    if (!row) return null;
+    var I = row.inputs || {}, cas = null;
+    try { var b = await c.from("dispatch_boards").select("data").eq("port", "lalb").eq("key", row.k).maybeSingle(); var D = b && b.data && b.data.data || {};
+      cas = (D.total && +D.total.total) || (D.early && D.early.total && +D.early.total.total) || null; } catch (e) {}
+    return { k: row.k, day: (I.dow || String(row.k).split("_")[1]), sh: row.shift, start: row.start_code || I.start, pma: I.pma_total || null, hall: I.hall_forecast || null, cas: cas, final: !!cas };
+  }
+  async function prefill() {
+    var cur = null; try { cur = await current(); } catch (e) {}
+    if (!cur || !$("hcSheet")) return;
+    function put(id, v) { var e = $(id); if (e && v != null && !e.dataset.touched) e.value = v; }
+    put("hcCas", cur.cas); put("hcHall", cur.hall); put("hcPma", cur.pma); put("hcStart", cur.start);
+    var d = $("hcDay"), sh = $("hcSh"); if (d && !d.dataset.touched && cur.day) d.value = cur.day; if (sh && !sh.dataset.touched && cur.sh) sh.value = cur.sh;
+    var m = /^\d{4}-(\d{2})-(\d{2})_(\w{3})_(AM|PM)$/.exec(cur.k), note = $("hcNow");
+    if (note && m) note.innerHTML = "Filled in with the numbers for <b>" + m[3] + " " + (+m[1]) + "/" + (+m[2]) + " · " + (m[4] === "AM" ? "day" : "night") + "</b>, the board coming up. Change any of them to try other numbers.";
+  }
+
   /* ---------- UI ---------- */
   function open() {
     var u = upcoming();
@@ -122,6 +144,7 @@
       '<div data-hcp="calc">' +
         '<div class="hc-g"><label class="hc-f"><span>Day</span><select id="hcDay"><option value="">Any day</option>' + DOWS.map(function (d) { return '<option' + (d === u.day ? " selected" : "") + ">" + d + "</option>"; }).join("") + '</select></label>' +
         '<label class="hc-f"><span>Shift</span><select id="hcSh"><option value="AM"' + (u.sh === "AM" ? " selected" : "") + '>Day</option><option value="PM"' + (u.sh === "PM" ? " selected" : "") + '>Night</option><option value="">Both</option></select></label></div>' +
+        '<div class="hc-note" id="hcNow" style="margin:0 0 8px"></div>' +
         '<div class="hc-g hc-g3"><label class="hc-f"><span>Casual jobs</span><input id="hcCas" type="number" inputmode="numeric" placeholder="970"></label>' +
         '<label class="hc-f"><span>Hall</span><input id="hcHall" type="number" inputmode="numeric" placeholder="1200"></label>' +
         '<label class="hc-f"><span>PMA total</span><input id="hcPma" type="number" inputmode="numeric" placeholder="2402"></label></div>' +
@@ -144,6 +167,8 @@
       if (b.getAttribute("data-hct") === "all") paintAll(true);
     });
     $("hcGo").addEventListener("click", find);
+    s.querySelectorAll("#hcCas,#hcHall,#hcPma,#hcStart,#hcDay,#hcSh").forEach(function (i) { i.addEventListener("input", function () { i.dataset.touched = "1"; }); i.addEventListener("change", function () { i.dataset.touched = "1"; }); });
+    prefill();
     s.querySelectorAll("#hcCas,#hcHall,#hcPma,#hcStart").forEach(function (i) { i.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); find(); } }); });
     ["hcADay", "hcASh"].forEach(function (id) { $(id).addEventListener("change", function () { paintAll(true); }); });
     load().catch(function () {});
