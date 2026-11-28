@@ -1,9 +1,9 @@
 /* history_calc.js — nov28 (member survey): the 📜 HISTORY button on the Wire.
    "Prediction history calculator": type tonight's numbers (casual jobs from the ILWU sheet, the hall count, the PMA
    total), pick the day and shift, and every past dispatch of that day+shift is ranked by how close its numbers were,
-   with how far the board actually moved (start → end, letters moved, ↻ a full lap). The closest ones set the range.
+   with how far the board actually moved (start → end, letters moved, ↻ cycle). The closest ones set the range.
    Each day is tagged: 🎉 holiday · 🌧 rain (Open-Meteo hourly rain at the port during that shift) · 🌫 thin letters
-   (the board before it ran a full lap) · 🌫 partly thin (the two boards before it covered all 26 letters together).
+   (the board before it cycled) · 🌫 partly thin (the two boards before it covered all 26 letters together).
    Each has a "skip" box, checked unless the board coming up is that kind of day. A second tab lists every dispatch, newest first.
    Data: board_calc_history() (board_history + the ILWU sheet totals in dispatch_boards). */
 (function () {
@@ -97,7 +97,7 @@
     if (x.rain) o.push('<span class="hc-tag">🌧 rain ' + (x.rain >= 5 ? "heavy " : "") + "(" + x.rain + " mm)</span>");
     if (x.thin) o.push('<span class="hc-tag">🌫 thin letters</span>');
     if (x.part) o.push('<span class="hc-tag">🌫 partly thin</span>');
-    if (x.c) o.push('<span class="hc-tag">↻ full lap</span>');
+    if (x.c) o.push('<span class="hc-tag">↻ cycle</span>');
     return o.join("");
   }
   function rowHTML(x, i, Q) {
@@ -165,7 +165,7 @@
     cur.hol = hol; cur.wet = wet;
     var m = /^\d{4}-(\d{2})-(\d{2})_(\w{3})_(AM|PM)$/.exec(cur.k), note = $("hcNow");
     if (note && m) note.innerHTML = "Filled in with the numbers for <b>" + m[3] + " " + (+m[1]) + "/" + (+m[2]) + " · " + (m[4] === "AM" ? "day" : "night") + "</b>, the board coming up" +
-      (cur.hol ? " (🎉 " + esc(cur.hol) + ")" : "") + (cur.wet ? " (🌧 rain in the forecast)" : "") + (cur.thin ? " (🌫 thin letters: the last board went all the way around)" : cur.part ? " (🌫 partly thin: the last two boards covered all 26 letters)" : "") + ". Change any of them to try other numbers.";
+      (cur.hol ? " (🎉 " + esc(cur.hol) + ")" : "") + (cur.wet ? " (🌧 rain in the forecast)" : "") + (cur.thin ? " (🌫 thin letters: the last board cycled)" : cur.part ? " (🌫 partly thin: the last two boards covered all 26 letters)" : "") + ". Change any of them to try other numbers.";
   }
 
   /* ---------- UI ---------- */
@@ -233,7 +233,7 @@
     var start = String(($("hcStart") || {}).value || "").toUpperCase().trim();
     var endTxt = "";
     if (/^[A-Z]/.test(start)) { var a = addLetters(start, lo), b = addLetters(start, hi), m = addLetters(start, avg); endTxt = "<br>From <b>" + esc(start) + "</b> that lands around <b>" + m + "</b> (range <b>" + a + "</b>–<b>" + b + "</b>)."; }
-    out.innerHTML = '<div class="hc-sum">The 5 closest ' + (day ? day + " " : "") + (sh ? (sh === "AM" ? "day" : "night") + " " : "") + "dispatches moved <b>" + lo + (hi !== lo ? "–" + hi : "") + " letters</b> (avg <b>" + (Math.round(avg * 10) / 10) + "</b>)" + (laps ? ", " + laps + " of them a full lap" : "") + "." + endTxt + "</div>" +
+    out.innerHTML = '<div class="hc-sum">The 5 closest ' + (day ? day + " " : "") + (sh ? (sh === "AM" ? "day" : "night") + " " : "") + "dispatches moved <b>" + lo + (hi !== lo ? "–" + hi : "") + " letters</b> (avg <b>" + (Math.round(avg * 10) / 10) + "</b>)" + (laps ? ", " + laps + " of them cycled" : "") + "." + endTxt + "</div>" +
       scored.slice(0, 25).map(function (o, i) { return rowHTML(o.x, i, Q); }).join("") +
       (scored.length > 25 ? '<div class="hc-note">Showing the 25 closest of ' + scored.length + " matching dispatches.</div>" : "");
   }
