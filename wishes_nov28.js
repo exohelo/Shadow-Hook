@@ -42,7 +42,7 @@
     ".w28-row small{display:block;font-weight:500;font-size:12px;color:var(--steel,#9aa3ad)}.w28-row em{font-style:normal;font-weight:800;color:#3ddc84;white-space:nowrap}" +
     "html.daylight .w28-row{color:#1c2127}" +
     ".w28-pin{margin-left:auto;padding:6px 10px;border-radius:999px;border:1px solid rgba(242,193,78,.5);background:none;color:var(--copper-hi,#f2c14e);font:800 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}" +
-    ".w28-sheet .sheet-card{max-height:86vh;overflow:auto}.w28-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}.w28-hd b{font:800 18px/1.1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.08em;color:var(--bone,#fff)}" +
+    ".w28-sheet .sheet-card{max-height:86vh;overflow:auto;text-align:left}.w28-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}.w28-hd b{font:800 18px/1.1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.08em;color:var(--bone,#fff)}" +
     "html.daylight .w28-hd b{color:#1c2127}.w28-x{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line,rgba(255,255,255,.25));background:none;color:inherit;font:700 18px/1 Inter,sans-serif;cursor:pointer}";
   document.head.appendChild(css);
 
@@ -83,7 +83,7 @@
     var sel = $("njShift");
     if (sel && ![].some.call(sel.options, function (o) { return o.value === "HootOwl"; })) { var o = document.createElement("option"); o.value = "HootOwl"; o.textContent = "Hoot Owl"; sel.appendChild(o); }
     if (sel) [].forEach.call(sel.options, function (o) { if (o.value === "HootOwl" && /from scan/.test(o.textContent)) o.textContent = "Hoot Owl"; });
-    try { if (window.JOB_CATALOG && !JOB_CATALOG.TRAIN) { JOB_CATALOG.TRAIN = { name: "PMA Training · any class", diff: 0, hrs: 8, tier: "Basic", casual: true }; window.renderJobDatalist && renderJobDatalist(); } } catch (e) {}
+    try { if (typeof JOB_CATALOG === "object" && JOB_CATALOG && !JOB_CATALOG.TRAIN) { JOB_CATALOG.TRAIN = { name: "PMA Training · any class", diff: 0, hrs: 8, tier: "Basic", casual: true }; window.renderJobDatalist && renderJobDatalist(); } } catch (e) {}
     var g = $("njGstBtn");
     if (g && !$("w28TrBtn")) {
       var b = g.cloneNode(true); b.id = "w28TrBtn"; b.removeAttribute("onclick"); b.classList.remove("on");

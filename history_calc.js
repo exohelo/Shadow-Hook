@@ -2,7 +2,7 @@
    "Prediction history calculator": type tonight's numbers (casual jobs from the ILWU sheet, the hall count, the PMA
    total), pick the day and shift, and every past dispatch of that day+shift is ranked by how close its numbers were,
    with how far the board actually moved (start → end, letters moved, ↻ a full lap). The closest ones set the range.
-   Each day is tagged: 🎉 holiday · 🌧 rain (Open-Meteo hourly rain at the port during that shift) · 🪶 thin letters
+   Each day is tagged: 🎉 holiday · 🌧 rain (Open-Meteo hourly rain at the port during that shift) · 🌫 thin letters
    (the board before it ran a full lap, or the two before it covered all 26 letters, so the call opened into letters
    that just worked). A second tab lists every dispatch, newest first.
    Data: board_calc_history() (board_history + the ILWU sheet totals in dispatch_boards). */
@@ -19,7 +19,7 @@
     "#hcBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0 0 10px;border-radius:14px;border:1px solid rgba(120,200,255,.45);background:linear-gradient(180deg,rgba(77,226,255,.14),rgba(77,226,255,.05));color:var(--bone,#fff);font:800 15px/1 'Barlow Condensed',Inter,system-ui,sans-serif;letter-spacing:.14em;cursor:pointer}" +
     "#hcBtn small{font:600 12px/1 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--steel,#9aa3ad)}" +
     "html.daylight #hcBtn{background:#fff;color:#1c2127;border-color:#9cc7e6}" +
-    "#hcSheet .sheet-card{max-height:90vh;overflow:auto}" +
+    "#hcSheet .sheet-card{max-height:90vh;overflow:auto;text-align:left}" +
     ".hc-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.hc-hd b{font:800 19px/1.1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.1em;color:var(--bone,#fff)}html.daylight .hc-hd b{color:#1c2127}" +
     ".hc-x{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line,rgba(255,255,255,.25));background:none;color:inherit;font:700 18px/1 Inter,sans-serif;cursor:pointer}" +
     ".hc-tabs{display:flex;gap:6px;margin:0 0 12px}.hc-tabs button{flex:1;padding:10px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.2));background:none;color:var(--bone,#fff);font:800 12.5px/1 Inter,sans-serif;letter-spacing:.06em;cursor:pointer}" +
@@ -92,7 +92,7 @@
     var o = [];
     if (x.hol) o.push('<span class="hc-tag">🎉 ' + esc(x.hol) + "</span>");
     if (x.rain) o.push('<span class="hc-tag">🌧 rain ' + (x.rain >= 5 ? "heavy " : "") + "(" + x.rain + " mm)</span>");
-    if (x.thin) o.push('<span class="hc-tag">🪶 thin letters</span>');
+    if (x.thin) o.push('<span class="hc-tag">🌫 thin letters</span>');
     if (x.c) o.push('<span class="hc-tag">↻ full lap</span>');
     return o.join("");
   }
