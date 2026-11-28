@@ -38,11 +38,11 @@
     "#dpRoom .w28-dp{padding:10px 0 12px;margin:0}" +
     /* finishing list */
     ".w28-sec{margin:12px 0 6px;font:800 12px/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.14em;color:var(--steel,#9aa3ad);text-transform:uppercase}" +
-    ".w28-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.1));font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--bone,#fff)}" +
-    ".w28-row small{display:block;font-weight:500;font-size:12px;color:var(--steel,#9aa3ad)}.w28-row em{font-style:normal;font-weight:800;color:#3ddc84;white-space:nowrap}" +
+    ".w28-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.1));font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--bone,#fff)}" +
+    ".w28-row>span{flex:1;min-width:0}.w28-row small{display:block;font-weight:500;font-size:12px;color:var(--steel,#9aa3ad)}.w28-row em{flex:none;max-width:42%;text-align:right;font-style:normal;font-weight:800;color:#1f9d64;line-height:1.35}" +
     "html.daylight .w28-row{color:#1c2127}" +
     ".w28-pin{margin-left:auto;padding:6px 10px;border-radius:999px;border:1px solid rgba(242,193,78,.5);background:none;color:var(--copper-hi,#f2c14e);font:800 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}" +
-    ".w28-sheet{z-index:9000!important}.w28-sheet .sheet-card{max-height:86vh;overflow:auto;text-align:left}.w28-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}.w28-hd b{font:800 18px/1.1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.08em;color:var(--bone,#fff)}" +
+    ".w28-sheet{z-index:9000!important}.w28-sheet .sheet-card{max-height:86vh;overflow-y:auto;overflow-x:hidden;text-align:left;transform:none!important;left:auto!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box;max-width:100vw}.w28-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}.w28-hd b{font:800 18px/1.1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.08em;color:var(--bone,#fff)}" +
     "html.daylight .w28-hd b{color:#1c2127}.w28-x{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line,rgba(255,255,255,.25));background:none;color:inherit;font:700 18px/1 Inter,sans-serif;cursor:pointer}";
   document.head.appendChild(css);
 
@@ -122,21 +122,28 @@
     s.addEventListener("click", function (e) { if (e.target === s) close(); });
     document.body.appendChild(s); return s;
   }
+  /* the board on deck (being dispatched next / now) and the shift being worked: same as the dispatch card's
+     "Scheduled finishes" — only ships the PMA sheet marks Finishing or start & finish (not ones already Finished) */
+  function finKeys() {
+    var n = laNow(), m = n.getHours() * 60 + n.getMinutes(), y = new Date(n), tm = new Date(n); y.setDate(y.getDate() - 1); tm.setDate(tm.getDate() + 1);
+    if (m < 10 * 60) return [[keyFor(n, "AM"), "on deck"], [keyFor(y, "PM"), "being worked"]];
+    if (m < 20 * 60) return [[keyFor(n, "PM"), "on deck"], [keyFor(n, "AM"), "being worked"]];
+    return [[keyFor(tm, "AM"), "on deck"], [keyFor(n, "PM"), "being worked"]];
+  }
   function openFinishing() {
-    var A = window.PMA_API, out = [], any = false;
-    nearKeys().reverse().forEach(function (k) {
-      var sh = null; try { sh = A && A.get && A.get(k); } catch (e) {}
-      if (!sh || !sh.ships) return;
-      var fin = sh.ships.filter(function (r) { return /fin/i.test(r.s || ""); });
-      out.push('<div class="w28-sec">' + esc(label(k)) + " · PMA sheet</div>");
-      if (!fin.length) { out.push('<div class="w28-row"><span>No ships marked finishing on this sheet</span></div>'); return; }
-      any = true;
-      fin.sort(function (a, b) { return String(a.c).localeCompare(String(b.c)); }).forEach(function (r) {
-        out.push('<div class="w28-row"><span>' + esc(r.v) + "<small>" + esc(r.c) + " · " + esc(r.t || "") + "</small></span><em>" + esc(String(r.s).replace("Wrkng-", "").replace("Idle-", "").replace("St/Fin", "start & finish")) + (r.g ? " · " + r.g + " gangs" : "") + "</em></div>");
+    var A = window.PMA_API, out = [];
+    finKeys().forEach(function (kk) {
+      var k = kk[0], sh = null; try { sh = A && A.get && A.get(k); } catch (e) {}
+      out.push('<div class="w28-sec">' + esc(label(k)) + " · " + kk[1] + "</div>");
+      if (!sh || !sh.ships) { out.push('<div class="w28-row"><span>No PMA sheet for this shift yet</span></div>'); return; }
+      var fin = sh.ships.filter(function (r) { return /finishing|st\/fin/i.test(r.s || ""); });
+      if (!fin.length) { out.push('<div class="w28-row"><span>No ships scheduled to finish</span></div>'); return; }
+      fin.sort(function (a, b) { return String(a.v).localeCompare(String(b.v)); }).forEach(function (r) {
+        var st = /st\/fin/i.test(r.s) ? "start & finish" : "finishing";
+        out.push('<div class="w28-row"><span>' + esc(r.v) + "<small>" + esc(r.c) + " · " + esc(r.t || "") + "</small></span><em>" + st + (r.g ? "<br>" + r.g + " gang" + (r.g === 1 ? "" : "s") : "") + "</em></div>");
       });
     });
-    if (!out.length) out.push('<div class="w28-row"><span>No PMA sheets loaded for these shifts yet.</span></div>');
-    sheet("w28Fin", "🏁 SHIPS FINISHING", '<div class="w28-note" style="margin:0 0 4px">From the PMA sheets for the shift being worked and the one being dispatched — newest first. These stay here after dispatch starts.</div>' + out.join(""));
+    sheet("w28Fin", "🏁 SCHEDULED FINISHES", '<div class="w28-note" style="margin:0 0 4px">Ships the PMA sheet has finishing on the board on deck and on the shift being worked. They stay here after dispatch starts.</div>' + out.join(""));
   }
   function openDrops() {
     var card = $("dropCard"); if (!card) { t("The Drop Log isn't loaded yet."); return; }
