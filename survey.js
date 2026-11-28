@@ -4,6 +4,7 @@
    Finishing it puts one free ticket in the open raffle (survey_submit). The Keymaster reads the answers in the Command
    Center → Analytics → Survey. */
 (function () {
+  function IOS_STORE() { try { return document.documentElement.classList.contains("ios-store"); } catch (e) { return false; } }
   "use strict";
   if (window.__shkSurvey) return; window.__shkSurvey = true;
   var SURVEY = "app-nov26";
@@ -13,7 +14,7 @@
     { k: "hardest", t: "What's the hardest part to figure out?", o: ["Nothing, it's all easy", "The Wire / the call", "Dockets / logging jobs", "Social / the Board", "Ports & maps", "Take: drops & marks", "The menus / finding things"] },
     { k: "stuck", t: "Ever thought the app froze because you couldn't find how to close a screen?", o: ["Never", "Once or twice", "A few times", "All the time"] },
     { k: "stuckwhere", t: "Which screens were hard to close or get out of?", sub: "Pick all that fit", multi: true, when: function (A) { return A.stuck && A.stuck !== "Never"; },
-      o: ["Pop-up windows / sheets", "Games", "Messy on da Docks", "Ports & yard maps", "Photos / picture viewer", "Messages / chats", "Profile / settings", "The raffle", "Not sure, it just felt stuck"] },
+      o: ["Pop-up windows / sheets", "Games", "Messy on da Docks", "Ports & yard maps", "Photos / picture viewer", "Messages / chats", "Profile / settings"].concat(IOS_STORE() ? [] : ["The raffle"], ["Not sure, it just felt stuck"]) },
     { k: "themes", t: "The holiday themes (Christmas, Halloween…)", o: ["Love them", "They're fine", "Too much, tone it down", "Turn them off for me"] },
     { k: "look", t: "How does the app look to you?", o: ["Just right", "A little too cartoony", "Too childish, it needs a grown-up redesign", "Too plain"] },
     { k: "read", t: "Is everything easy to read?", o: ["Yes", "Text is too small", "Text is too big", "Hard to read in the sun"] },
@@ -58,7 +59,7 @@
     else body += q.o.map(function (o, j) { var on = q.multi ? (Array.isArray(v) && v.indexOf(o) > -1) : v === o; return '<button class="svq-o' + (on ? " on" : "") + '" data-sv="o" data-j="' + j + '">' + esc(o) + '</button>'; }).join("");
     var ok = q.text || (q.multi ? Array.isArray(v) && v.length : !!v);
     body += '<div class="svq-nav">' + (i ? '<button class="svq-back" data-sv="back">Back</button>' : "") +
-      '<button class="svq-next" data-sv="next"' + (ok ? "" : " disabled") + '>' + (nextI(i) < 0 ? "SEND IT · 🎟 +1 TICKET" : "NEXT") + '</button></div>';
+      '<button class="svq-next" data-sv="next"' + (ok ? "" : " disabled") + '>' + (nextI(i) < 0 ? (IOS_STORE() ? "SEND IT" : "SEND IT · 🎟 +1 TICKET") : "NEXT") + '</button></div>';
     s.querySelector(".sv").innerHTML = body;
   }
   function done(msg, sub) {
@@ -73,7 +74,8 @@
       var r = await window.SB.rpc("survey_submit", { p_survey: SURVEY, p_answers: ans, p_wish: A.wish || "" });
       var d = r && r.data || {};
       if (r.error || !d.ok) { busy = false; try { toast("Couldn't send it: " + ((r.error && r.error.message) || d.why || "try again")); } catch (e) {} return; }
-      if (d.already) done("You already answered", "Thank you. Your ticket is in.");
+      if (IOS_STORE()) done("Thank you!", "We read every answer.");
+      else if (d.already) done("You already answered", "Thank you. Your ticket is in.");
       else if (d.redo) done("Answers updated", "Thanks. Your raffle ticket from the first time still counts.");
       else if (d.ticket) done("Thank you!", "One free ticket is in the " + (d.raffle || "raffle") + ". We read every answer.");
       else done("Thank you!", "We read every answer.");
@@ -89,7 +91,7 @@
     try {
       var m = await window.SB.rpc("survey_mine", { p_survey: SURVEY });
       if (m && m.data && m.data.done) {
-        s.querySelector(".sv").innerHTML = '<div class="svq-done"><div class="big">\uD83C\uDF9F</div><h3>You already answered</h3><div class="svq-sub">Your ticket is in. Changed your mind? Answer again: your new answers replace the old ones (one ticket per member).</div>' +
+        s.querySelector(".sv").innerHTML = (IOS_STORE() ? '<div class="svq-done"><div class="big">\uD83D\uDCDD</div><h3>You already answered</h3><div class="svq-sub">Changed your mind? Answer again: your new answers replace the old ones.</div>' : '<div class="svq-done"><div class="big">\uD83C\uDF9F</div><h3>You already answered</h3><div class="svq-sub">Your ticket is in. Changed your mind? Answer again: your new answers replace the old ones (one ticket per member).</div>') +
           '<div class="svq-nav"><button class="svq-back" data-sv="x">CLOSE</button><button class="svq-next" data-sv="redo">ANSWER AGAIN</button></div></div>';
         return;
       }
