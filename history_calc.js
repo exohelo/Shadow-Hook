@@ -3,8 +3,8 @@
    total), pick the day and shift, and every past dispatch of that day+shift is ranked by how close its numbers were,
    with how far the board actually moved (start → end, letters moved, ↻ a full lap). The closest ones set the range.
    Each day is tagged: 🎉 holiday · 🌧 rain (Open-Meteo hourly rain at the port during that shift) · 🌫 thin letters
-   (the board before it ran a full lap, or the two before it covered all 26 letters, so the call opened into letters
-   that just worked). A second tab lists every dispatch, newest first.
+   (the board before it ran a full lap) · 🌫 partly thin (the two boards before it covered all 26 letters together).
+   Each has a "skip" box, checked unless the board coming up is that kind of day. A second tab lists every dispatch, newest first.
    Data: board_calc_history() (board_history + the ILWU sheet totals in dispatch_boards). */
 (function () {
   if (window.__histCalc) return; window.__histCalc = 1;
@@ -76,7 +76,8 @@
       rows.sort(function (a, b) { return a.d === b.d ? (a.sh === "AM" ? -1 : 1) : a.d < b.d ? -1 : 1; });
       rows.forEach(function (x, i) {
         var p1 = rows[i - 1], p2 = rows[i - 2];
-        x.thin = !!((p1 && p1.c) || (p1 && p2 && (p1.m || 0) + (p2 && p2.m || 0) >= 26));
+        x.thin = !!(p1 && p1.c);
+        x.part = !x.thin && !!(p1 && p2 && (p1.m || 0) + (p2.m || 0) >= 26);
         x.hol = holidayName(x.d);
         x.rain = rain[x.d + "_" + x.sh] || 0;
       });
@@ -95,6 +96,7 @@
     if (x.hol) o.push('<span class="hc-tag">🎉 ' + esc(x.hol) + "</span>");
     if (x.rain) o.push('<span class="hc-tag">🌧 rain ' + (x.rain >= 5 ? "heavy " : "") + "(" + x.rain + " mm)</span>");
     if (x.thin) o.push('<span class="hc-tag">🌫 thin letters</span>');
+    if (x.part) o.push('<span class="hc-tag">🌫 partly thin</span>');
     if (x.c) o.push('<span class="hc-tag">↻ full lap</span>');
     return o.join("");
   }
@@ -151,13 +153,19 @@
     /* the board coming up isn't a holiday / isn't wet: compare it only to days that weren't either */
     var dIso = String(cur.k).slice(0, 10), hol = holidayName(dIso), wet = null;
     try { wet = await rainAhead(dIso, cur.sh); } catch (e) {}
+    var th = { thin: false, part: false };
+    try { var R = await load(), prev = R.filter(function (x) { return x.k < cur.k; }); var p1 = prev[0], p2 = prev[1];
+      th.thin = !!(p1 && p1.c); th.part = !th.thin && !!(p1 && p2 && (p1.m || 0) + (p2.m || 0) >= 26); } catch (e) {}
+    var ct = $("hcNoThin"), cp = $("hcNoPart");
+    if (ct) ct.checked = !th.thin; if (cp) cp.checked = !th.part;
+    cur.thin = th.thin; cur.part = th.part;
     var ch = $("hcNoHol"), cr = $("hcNoRain");
     if (ch && !ch.dataset.touched) ch.checked = !hol;
     if (cr && !cr.dataset.touched) cr.checked = wet === false;
     cur.hol = hol; cur.wet = wet;
     var m = /^\d{4}-(\d{2})-(\d{2})_(\w{3})_(AM|PM)$/.exec(cur.k), note = $("hcNow");
     if (note && m) note.innerHTML = "Filled in with the numbers for <b>" + m[3] + " " + (+m[1]) + "/" + (+m[2]) + " · " + (m[4] === "AM" ? "day" : "night") + "</b>, the board coming up" +
-      (cur.hol ? " (🎉 " + esc(cur.hol) + ")" : "") + (cur.wet ? " (🌧 rain in the forecast)" : "") + ". Change any of them to try other numbers.";
+      (cur.hol ? " (🎉 " + esc(cur.hol) + ")" : "") + (cur.wet ? " (🌧 rain in the forecast)" : "") + (cur.thin ? " (🌫 thin letters: the last board went all the way around)" : cur.part ? " (🌫 partly thin: the last two boards covered all 26 letters)" : "") + ". Change any of them to try other numbers.";
   }
 
   /* ---------- UI ---------- */
@@ -175,7 +183,7 @@
         '<label class="hc-f"><span>Hall</span><input id="hcHall" type="number" inputmode="numeric" placeholder="1200"></label>' +
         '<label class="hc-f"><span>PMA total</span><input id="hcPma" type="number" inputmode="numeric" placeholder="2402"></label></div>' +
         '<div class="hc-g"><label class="hc-f"><span>Board starts on <small style="text-transform:none;letter-spacing:0">(optional)</small></span><input id="hcStart" placeholder="Q4933" value="' + esc(u.start || "") + '" autocapitalize="characters"></label><div></div></div>' +
-        '<div class="hc-ck"><label><input type="checkbox" id="hcNoHol"> skip holidays</label><label><input type="checkbox" id="hcNoRain"> skip rain days</label><label><input type="checkbox" id="hcThin"> only thin-letter days</label></div>' +
+        '<div class="hc-ck"><label><input type="checkbox" id="hcNoHol"> skip holidays</label><label><input type="checkbox" id="hcNoRain"> skip rain days</label><label><input type="checkbox" id="hcNoThin"> skip thin letters</label><label><input type="checkbox" id="hcNoPart"> skip partly thin</label></div>' +
         '<button type="button" class="hc-go" id="hcGo">FIND SIMILAR DISPATCHES</button><div id="hcOut"></div>' +
         '<div class="hc-note">Type any of the three numbers — the more you fill in, the better the match. Casual and Hall are the ILWU sheet\u2019s casual jobs and its total, PMA total is the PMA sheet. Older days may not have a hall total; they are matched on the other numbers.</div>' +
       "</div>" +
@@ -205,11 +213,11 @@
     var rows; try { rows = await load(); } catch (e) { out.innerHTML = '<div class="hc-note">Couldn\'t load the history. Check your signal and try again.</div>'; return; }
     var Q = { cas: num("hcCas"), hall: num("hcHall"), pma: num("hcPma") }, day = $("hcDay").value, sh = $("hcSh").value;
     if (Q.cas == null && Q.hall == null && Q.pma == null) { out.innerHTML = '<div class="hc-note" style="color:#e0a83e">Type at least one number: casual jobs, hall or PMA total.</div>'; return; }
-    var noHol = $("hcNoHol").checked, noRain = $("hcNoRain").checked, onlyThin = $("hcThin").checked;
+    var noHol = $("hcNoHol").checked, noRain = $("hcNoRain").checked, noThin = $("hcNoThin").checked, noPart = $("hcNoPart").checked;
     var scored = [];
     rows.forEach(function (x) {
       if (day && x.w !== day) return; if (sh && x.sh !== sh) return;
-      if (noHol && x.hol) return; if (noRain && x.rain) return; if (onlyThin && !x.thin) return;
+      if (noHol && x.hol) return; if (noRain && x.rain) return; if (noThin && x.thin) return; if (noPart && x.part) return;
       if (x.m == null) return;
       var parts = 0, tot = 0;
       ["cas", "hall", "pma"].forEach(function (f) { if (Q[f] != null && x[f] != null && x[f] > 0) { parts++; tot += Math.abs(x[f] - Q[f]) / Q[f]; } });
