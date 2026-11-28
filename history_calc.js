@@ -238,10 +238,11 @@
   }
 
   function arm() {
-    var sc = $("scr-board"), wc = $("wireCard");
+    var sc = $("scr-board"), wc = $("wireCard"), ob = $("hcBtn");
+    if (ob && !/DISPATCH HISTORY/.test(ob.textContent)) ob.innerHTML = "📜 DISPATCH HISTORY <small>find days like this one</small>";
     if (sc && wc && !$("hcBtn")) {
       var b = document.createElement("button"); b.type = "button"; b.id = "hcBtn";
-      b.innerHTML = "📜 HISTORY <small>find days like this one</small>";
+      b.innerHTML = "📜 DISPATCH HISTORY <small>find days like this one</small>";
       b.addEventListener("click", open);
       wc.parentNode.insertBefore(b, wc.nextSibling);
     }

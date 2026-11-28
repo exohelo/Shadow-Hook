@@ -5,7 +5,7 @@
    2) BIRTHDAY SPOTLIGHT: a ✕ on the card hides it for the rest of the day.
    3) LOG IT BY HAND: "Hoot Owl" is in the Shift list; "🎓 OTHER PMA TRAINING" logs any PMA class (8 hr basic);
       a note says weekends and holidays pay ×1.5 on their own.
-   4) DISPATCH TOOLS where people watch the board (the Hall Floor chat and the Wire):
+   4) DISPATCH TOOLS in the Dispatch Post (under the tiles, above \"How it came down\") and the Hall Floor chat:
       🎯 MARK (opens the mark sheet without leaving), 📢 DROPS (the Drop Log in a pop-up), 🏁 FINISHING (every
       ship marked finishing on the PMA sheets for the shift being worked AND the one being dispatched, so finishes
       don't vanish once dispatch starts). The In Port card gets the same 🏁 button. */
@@ -35,7 +35,7 @@
     ".w28-bar button.live{border-color:#3ddc84;color:#3ddc84;background:rgba(61,220,132,.1)}" +
     "html.daylight .w28-bar button{background:#fff6e6;color:#8a5a12;border-color:#d9b98f}html.daylight .w28-bar button.live{background:#eafbf1;color:#147a45;border-color:#7fd3a3}" +
     "#roomView .w28-bar{border-bottom:1px solid var(--line,rgba(255,255,255,.12))}" +
-    "#scr-board>.w28-bar{padding:0 0 12px}" +
+    "#dpRoom .w28-dp{padding:10px 0 12px;margin:0}" +
     /* finishing list */
     ".w28-sec{margin:12px 0 6px;font:800 12px/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.14em;color:var(--steel,#9aa3ad);text-transform:uppercase}" +
     ".w28-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.1));font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--bone,#fff)}" +
@@ -171,10 +171,16 @@
       if (!rb) { rb = document.createElement("div"); rb.className = "w28-bar"; rb.id = "w28RoomBar"; var top = rv.querySelector(".room-top"); if (top) top.parentNode.insertBefore(rb, top.nextSibling); else rv.insertBefore(rb, rv.firstChild); }
       var h = barHTML(); if (rb.__h !== h) { rb.innerHTML = h; rb.__h = h; } rb.style.display = "";
     } else if (rb) rb.style.display = "none";
-    /* the Wire */
-    var sc = $("scr-board"), wb = $("w28WireBar");
-    if (sc && !wb) { wb = document.createElement("div"); wb.className = "w28-bar"; wb.id = "w28WireBar"; var wc = $("wireCard"); if (wc) wc.parentNode.insertBefore(wb, wc.nextSibling); else sc.insertBefore(wb, sc.firstChild); }
-    if (wb) { var h2 = barHTML(); if (wb.__h !== h2) { wb.innerHTML = h2; wb.__h = h2; } }
+    /* not on the Wire (nov28b: they belong in the dispatch) */
+    var wb = $("w28WireBar"); if (wb) wb.remove();
+    /* the Dispatch Post (Social → the dispatch): between the tiles and "How it came down" */
+    var room = $("dpRoom"), head = room && room.classList.contains("on") && room.querySelector(".dp-rm-head"), chart = head && head.querySelector(":scope > .dp-chart");
+    if (head) {
+      var db = head.querySelector(":scope > .w28-bar");
+      if (!db) { db = document.createElement("div"); db.className = "w28-bar w28-dp"; if (chart) head.insertBefore(db, chart); else head.appendChild(db); }
+      else if (chart && db.nextElementSibling !== chart) head.insertBefore(db, chart);
+      var h2 = barHTML(); if (db.__h !== h2) { db.innerHTML = h2; db.__h = h2; }
+    }
     /* In Port: a FINISHING button on the card header */
     var pp = $("pmaPort"), hd = pp && pp.querySelector(".card-h");
     if (hd && !hd.querySelector(".w28-pin")) { var p = document.createElement("button"); p.type = "button"; p.className = "w28-pin"; p.setAttribute("data-w28", "fin"); p.textContent = "🏁 FINISHING"; hd.style.display = "flex"; hd.style.alignItems = "center"; hd.appendChild(p); }
@@ -184,4 +190,9 @@
   function tick() { try { armForm(); } catch (e) {} try { armBars(); } catch (e) {} try { bdayHide(); } catch (e) {} }
   var n = 0; (function loop() { tick(); if (++n < 40) setTimeout(loop, 500); })();
   setInterval(tick, 2500);
+  /* the Dispatch Post redraws itself often: put the buttons back right away */
+  (function watchRoom() {
+    var room = $("dpRoom"); if (!room) { setTimeout(watchRoom, 1000); return; }
+    var p = 0; new MutationObserver(function () { if (p) return; p = setTimeout(function () { p = 0; try { armBars(); } catch (e) {} }, 40); }).observe(room, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  })();
 })();
