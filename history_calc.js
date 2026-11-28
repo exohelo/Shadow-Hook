@@ -112,6 +112,18 @@
   }
   function addLetters(code, k) { var m = /^([A-Z])/.exec(code || ""); if (!m) return null; return L[(L.indexOf(m[1]) + Math.round(k)) % 26]; }
 
+  /* is rain forecast at the port during that shift? true / false, or null if the forecast can't be had */
+  async function rainAhead(dIso, sh) {
+    var u = "https://api.open-meteo.com/v1/forecast?latitude=33.76&longitude=-118.22&hourly=precipitation,precipitation_probability&timezone=America%2FLos_Angeles&past_days=1&forecast_days=3";
+    var r = await (await fetch(u)).json(), h = r.hourly || {}, mm = 0, pmax = 0, seen = 0;
+    (h.time || []).forEach(function (tm, i) {
+      var d = tm.slice(0, 10), hr = +tm.slice(11, 13), s2 = hr >= 7 && hr < 17 ? "AM" : (hr >= 17 || hr < 3) ? "PM" : null; if (!s2) return;
+      var dk = hr < 3 ? addDays(d, -1) : d; if (dk !== dIso || s2 !== sh) return;
+      seen++; mm += +h.precipitation[i] || 0; pmax = Math.max(pmax, +((h.precipitation_probability || [])[i]) || 0);
+    });
+    if (!seen) return null;
+    return mm >= 1 || pmax >= 60;
+  }
   /* the board coming up: its numbers from the prediction's inputs + the ILWU sheet */
   async function current() {
     var c = window.SB; if (!c) return null;
@@ -130,8 +142,16 @@
     function put(id, v) { var e = $(id); if (e && v != null && !e.dataset.touched) e.value = v; }
     put("hcCas", cur.cas); put("hcHall", cur.hall); put("hcPma", cur.pma); put("hcStart", cur.start);
     var d = $("hcDay"), sh = $("hcSh"); if (d && !d.dataset.touched && cur.day) d.value = cur.day; if (sh && !sh.dataset.touched && cur.sh) sh.value = cur.sh;
+    /* the board coming up isn't a holiday / isn't wet: compare it only to days that weren't either */
+    var dIso = String(cur.k).slice(0, 10), hol = holidayName(dIso), wet = null;
+    try { wet = await rainAhead(dIso, cur.sh); } catch (e) {}
+    var ch = $("hcNoHol"), cr = $("hcNoRain");
+    if (ch && !ch.dataset.touched) ch.checked = !hol;
+    if (cr && !cr.dataset.touched) cr.checked = wet === false;
+    cur.hol = hol; cur.wet = wet;
     var m = /^\d{4}-(\d{2})-(\d{2})_(\w{3})_(AM|PM)$/.exec(cur.k), note = $("hcNow");
-    if (note && m) note.innerHTML = "Filled in with the numbers for <b>" + m[3] + " " + (+m[1]) + "/" + (+m[2]) + " · " + (m[4] === "AM" ? "day" : "night") + "</b>, the board coming up. Change any of them to try other numbers.";
+    if (note && m) note.innerHTML = "Filled in with the numbers for <b>" + m[3] + " " + (+m[1]) + "/" + (+m[2]) + " · " + (m[4] === "AM" ? "day" : "night") + "</b>, the board coming up" +
+      (cur.hol ? " (🎉 " + esc(cur.hol) + ")" : "") + (cur.wet ? " (🌧 rain in the forecast)" : "") + ". Change any of them to try other numbers.";
   }
 
   /* ---------- UI ---------- */
