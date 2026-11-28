@@ -133,10 +133,14 @@
     var row = w && w.data && w.data[0];
     if (!row) { w = await c.from("wire_call_v2_log").select("k,d,shift,start_code,inputs,locked_at").eq("port", "lalb").order("d", { ascending: false }).order("shift", { ascending: false }).limit(1); row = w && w.data && w.data[0]; }
     if (!row) return null;
-    var I = row.inputs || {}, cas = null;
-    try { var b = await c.from("dispatch_boards").select("data").eq("port", "lalb").eq("key", row.k).maybeSingle(); var D = b && b.data && b.data.data || {};
-      cas = (D.total && +D.total.total) || (D.early && D.early.total && +D.early.total.total) || null; } catch (e) {}
-    return { k: row.k, day: (I.dow || String(row.k).split("_")[1]), sh: row.shift, start: row.start_code || I.start, pma: I.pma_total || null, hall: I.hall_forecast || null, cas: cas, final: !!cas };
+    var I = row.inputs || {}, cas = null, hall = null, pma = null;
+    /* the same numbers the app shows on the board cards: casual = the sheet's casual rows, hall = the sheet's total */
+    try { var dd = (typeof DISPATCH_DATA !== "undefined" && DISPATCH_DATA[row.k]) || null;
+      if (!dd) { var b = await c.from("dispatch_boards").select("data").eq("port", "lalb").eq("key", row.k).maybeSingle(); dd = b && b.data && b.data.data || null; }
+      if (dd) { try { hall = sheetGrandTotal(dd) || null; } catch (e) {} try { cas = (window.sheetFourCas && sheetFourCas(dd)) || sheetTotals(dd).cas || null; } catch (e) {}
+        if (!hall) hall = (dd.total && +dd.total.total) || (dd.early && dd.early.total && +dd.early.total.total) || null; } } catch (e) {}
+    try { var px = window.PMALAD && PMALAD.pmaOf ? PMALAD.pmaOf(row.k) : null; pma = px && px.ls && px.ls[4] || null; } catch (e) {}
+    return { k: row.k, day: (I.dow || String(row.k).split("_")[1]), sh: row.shift, start: row.start_code || I.start, pma: pma || I.pma_total || null, hall: hall, cas: cas || I.hall_forecast || null };
   }
   async function prefill() {
     var cur = null; try { cur = await current(); } catch (e) {}
@@ -173,7 +177,7 @@
         '<div class="hc-g"><label class="hc-f"><span>Board starts on <small style="text-transform:none;letter-spacing:0">(optional)</small></span><input id="hcStart" placeholder="Q4933" value="' + esc(u.start || "") + '" autocapitalize="characters"></label><div></div></div>' +
         '<div class="hc-ck"><label><input type="checkbox" id="hcNoHol"> skip holidays</label><label><input type="checkbox" id="hcNoRain"> skip rain days</label><label><input type="checkbox" id="hcThin"> only thin-letter days</label></div>' +
         '<button type="button" class="hc-go" id="hcGo">FIND SIMILAR DISPATCHES</button><div id="hcOut"></div>' +
-        '<div class="hc-note">Type any of the three numbers — the more you fill in, the better the match. Casual jobs come from the ILWU sheet, Hall from the hall count, PMA total from the PMA sheet. Older days may not have a casual count; they are matched on the other numbers.</div>' +
+        '<div class="hc-note">Type any of the three numbers — the more you fill in, the better the match. Casual and Hall are the ILWU sheet\u2019s casual jobs and its total, PMA total is the PMA sheet. Older days may not have a hall total; they are matched on the other numbers.</div>' +
       "</div>" +
       '<div data-hcp="all" style="display:none"><div class="hc-g"><label class="hc-f"><span>Day</span><select id="hcADay"><option value="">Any day</option>' + DOWS.map(function (d) { return "<option>" + d + "</option>"; }).join("") + '</select></label>' +
         '<label class="hc-f"><span>Shift</span><select id="hcASh"><option value="">Both</option><option value="AM">Day</option><option value="PM">Night</option></select></label></div><div id="hcAll"></div></div>' +
