@@ -1,0 +1,187 @@
+/* wishes_nov28.js — from the member survey (nov28)
+   1) PAY TIER BY DATE: each job is priced at the rate tier the member was on WHEN they worked it (hours on the
+      book before that day), not today's tier. A member who crossed 1,000 / 2,000 / 4,000 hours no longer sees old
+      jobs at the new rate.
+   2) BIRTHDAY SPOTLIGHT: a ✕ on the card hides it for the rest of the day.
+   3) LOG IT BY HAND: "Hoot Owl" is in the Shift list; "🎓 OTHER PMA TRAINING" logs any PMA class (8 hr basic);
+      a note says weekends and holidays pay ×1.5 on their own.
+   4) DISPATCH TOOLS where people watch the board (the Hall Floor chat and the Wire):
+      🎯 MARK (opens the mark sheet without leaving), 📢 DROPS (the Drop Log in a pop-up), 🏁 FINISHING (every
+      ship marked finishing on the PMA sheets for the shift being worked AND the one being dispatched, so finishes
+      don't vanish once dispatch starts). The In Port card gets the same 🏁 button. */
+(function () {
+  if (window.__wishes28) return; window.__wishes28 = 1;
+  var $ = function (id) { return document.getElementById(id); };
+  function t(m) { try { window.toast && window.toast(m); } catch (e) {} }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function today() { try { return todayISO(); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+  function lsGet(k) { try { return localStorage.getItem(typeof K === "function" ? K(k) : "shk_" + k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(typeof K === "function" ? K(k) : "shk_" + k, v); } catch (e) {} }
+
+  var css = document.createElement("style"); css.id = "wishes28CSS";
+  css.textContent =
+    /* birthday ✕ */
+    "#bdaySpot{position:relative}#bdaySpot .w28-bx{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;font:700 15px/1 Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;padding:0}" +
+    "html.daylight #bdaySpot .w28-bx{background:#fff;color:#1c2127;border-color:rgba(28,33,39,.2)}" +
+    /* training chips + notes */
+    ".w28-tr{display:none;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.w28-tr.on{display:flex}" +
+    ".w28-tr button{padding:8px 11px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.2));background:rgba(0,0,0,.18);color:var(--bone,#fff);font:700 12.5px/1 Inter,system-ui,sans-serif;cursor:pointer}" +
+    ".w28-tr button.on{background:#1f8f5f;border-color:#1f8f5f;color:#fff}" +
+    "html.daylight .w28-tr button{background:#fff;color:#1c2127}html.daylight .w28-tr button.on{background:#1f8f5f;color:#fff}" +
+    ".w28-note{font:500 11.5px/1.45 Inter,system-ui,sans-serif;color:var(--steel,#9aa3ad);margin:6px 0 0}" +
+    /* dispatch tools strip */
+    ".w28-bar{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch}" +
+    ".w28-bar button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(242,193,78,.45);background:rgba(242,193,78,.1);color:var(--copper-hi,#f2c14e);font:800 12.5px/1 'Barlow Condensed',Inter,system-ui,sans-serif;letter-spacing:.1em;cursor:pointer;white-space:nowrap}" +
+    ".w28-bar button.live{border-color:#3ddc84;color:#3ddc84;background:rgba(61,220,132,.1)}" +
+    "html.daylight .w28-bar button{background:#fff6e6;color:#8a5a12;border-color:#d9b98f}html.daylight .w28-bar button.live{background:#eafbf1;color:#147a45;border-color:#7fd3a3}" +
+    "#roomView .w28-bar{border-bottom:1px solid var(--line,rgba(255,255,255,.12))}" +
+    "#scr-board>.w28-bar{padding:0 0 12px}" +
+    /* finishing list */
+    ".w28-sec{margin:12px 0 6px;font:800 12px/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.14em;color:var(--steel,#9aa3ad);text-transform:uppercase}" +
+    ".w28-row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.1));font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--bone,#fff)}" +
+    ".w28-row small{display:block;font-weight:500;font-size:12px;color:var(--steel,#9aa3ad)}.w28-row em{font-style:normal;font-weight:800;color:#3ddc84;white-space:nowrap}" +
+    "html.daylight .w28-row{color:#1c2127}" +
+    ".w28-pin{margin-left:auto;padding:6px 10px;border-radius:999px;border:1px solid rgba(242,193,78,.5);background:none;color:var(--copper-hi,#f2c14e);font:800 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}" +
+    ".w28-sheet .sheet-card{max-height:86vh;overflow:auto}.w28-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}.w28-hd b{font:800 18px/1.1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.08em;color:var(--bone,#fff)}" +
+    "html.daylight .w28-hd b{color:#1c2127}.w28-x{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line,rgba(255,255,255,.25));background:none;color:inherit;font:700 18px/1 Inter,sans-serif;cursor:pointer}";
+  document.head.appendChild(css);
+
+  /* ---------- 1) pay tier by the job's date ---------- */
+  (function () {
+    var orig = window.casualBaseRate; if (typeof orig !== "function" || orig.__w28) return;
+    var cache = { at: 0, total: 0 };
+    function totalNow() { var n = Date.now(); if (n - cache.at > 1500) { cache.at = n; try { cache.total = totalHoursOnBook(); } catch (e) { cache.total = 0; } } return cache.total; }
+    function dayBefore(iso) { var d = new Date(iso + "T12:00"); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    var w = function (dateStr, expHrs) {
+      try {
+        var ds = String(dateStr || "").slice(0, 10), tot = totalNow();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(ds) && ds < today() && Math.abs((+expHrs || 0) - tot) < 0.01 && typeof sealedHoursSince === "function") {
+          expHrs = Math.max(0, tot - sealedHoursSince(dayBefore(ds)));
+        }
+      } catch (e) {}
+      return orig.call(this, dateStr, expHrs);
+    };
+    w.__w28 = 1; window.casualBaseRate = w;
+  })();
+
+  /* ---------- 2) birthday spotlight: ✕ hides it for today ---------- */
+  function bdayHide() { var h = $("bdaySpot"); if (!h) return; if (lsGet("bdayhide") === today()) { h.style.display = "none"; return; }
+    if (h.style.display !== "none" && h.innerHTML && !h.querySelector(".w28-bx")) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "w28-bx"; b.setAttribute("aria-label", "Close"); b.textContent = "✕";
+      b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); lsSet("bdayhide", today()); h.style.display = "none"; t("🎂 Hidden for today"); });
+      h.appendChild(b);
+    } }
+  (function () {
+    var orig = window.bdayPaint; if (typeof orig !== "function" || orig.__w28) return;
+    var w = async function () { var r = await orig.apply(this, arguments); try { bdayHide(); } catch (e) {} return r; };
+    w.__w28 = 1; window.bdayPaint = w;
+  })();
+
+  /* ---------- 3) Log it by hand: Hoot Owl, any PMA training, holiday note ---------- */
+  var TRAININGS = ["Top Handler", "UTR / Yard Tractor", "Crane", "Lashing", "Forklift / Jitney", "Hustler", "Refresher"];
+  function armForm() {
+    var sel = $("njShift");
+    if (sel && ![].some.call(sel.options, function (o) { return o.value === "HootOwl"; })) { var o = document.createElement("option"); o.value = "HootOwl"; o.textContent = "Hoot Owl"; sel.appendChild(o); }
+    if (sel) [].forEach.call(sel.options, function (o) { if (o.value === "HootOwl" && /from scan/.test(o.textContent)) o.textContent = "Hoot Owl"; });
+    try { if (window.JOB_CATALOG && !JOB_CATALOG.TRAIN) { JOB_CATALOG.TRAIN = { name: "PMA Training · any class", diff: 0, hrs: 8, tier: "Basic", casual: true }; window.renderJobDatalist && renderJobDatalist(); } } catch (e) {}
+    var g = $("njGstBtn");
+    if (g && !$("w28TrBtn")) {
+      var b = g.cloneNode(true); b.id = "w28TrBtn"; b.removeAttribute("onclick"); b.classList.remove("on");
+      b.querySelector(".gq-t").innerHTML = "<b>OTHER PMA TRAINING</b><small>Any PMA class · 8 hrs basic pay · pick the class</small>";
+      var c = b.querySelector(".gq-c"); if (c) c.textContent = "PICK ▸";
+      b.addEventListener("click", function () { var r = $("w28Tr"); r && r.classList.toggle("on"); });
+      g.parentNode.insertBefore(b, g.nextSibling);
+      var row = document.createElement("div"); row.className = "w28-tr"; row.id = "w28Tr";
+      row.innerHTML = TRAININGS.map(function (n) { return '<button type="button" data-tr="' + esc(n) + '">' + esc(n) + "</button>"; }).join("") + '<button type="button" data-tr="">Other — type it in Ship ▸</button>';
+      row.addEventListener("click", function (e) { var x = e.target.closest("[data-tr]"); if (!x) return; fillTraining(x.getAttribute("data-tr")); row.querySelectorAll("button").forEach(function (y) { y.classList.toggle("on", y === x); }); });
+      b.parentNode.insertBefore(row, b.nextSibling);
+    }
+    var h = $("njHours");
+    if (h && !$("w28HolNote")) { var n = document.createElement("div"); n.className = "w28-note"; n.id = "w28HolNote"; n.textContent = "Weekends and holidays pay ×1.5 on their own (day or night). Type extra hours only for overtime."; (h.parentNode || h).appendChild(n); }
+  }
+  function fillTraining(name) {
+    function v(id, val) { var e = $(id); if (e) { e.value = val; try { e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); } catch (x) {} } }
+    v("njTerm", "PMA TRAINING"); v("njCat", "TRAIN"); v("njShift", "Day"); v("njStartHr", "8"); v("njStartAp", "AM"); v("njHours", "8");
+    v("njShip", name ? "TRAINING · " + name.toUpperCase() : "");
+    if (!name) { var s = $("njShip"); s && setTimeout(function () { try { s.focus(); } catch (x) {} }, 50); t("🎓 Type the class name in Ship, check the date, then Seal it."); }
+    else t("🎓 " + name + " training filled in — check the date, then Seal it.");
+  }
+
+  /* ---------- 4) dispatch tools ---------- */
+  function keyFor(d, ap) { var D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "_" + D[d.getDay()] + "_" + ap; }
+  function laNow() { try { return nowLA(); } catch (e) { return new Date(); } }
+  function nearKeys() { var n = laNow(), y = new Date(n), m = new Date(n); y.setDate(y.getDate() - 1); m.setDate(m.getDate() + 1); return [keyFor(y, "PM"), keyFor(n, "AM"), keyFor(n, "PM"), keyFor(m, "AM")]; }
+  function label(k) { var m = /^\d{4}-(\d{2})-(\d{2})_(\w{3})_(AM|PM)$/.exec(k); return m ? m[3] + " " + (+m[1]) + "/" + (+m[2]) + " · " + (m[4] === "AM" ? "day" : "night") : k; }
+  function sheet(id, title, body) {
+    var s = $(id); if (s) s.remove();
+    s = document.createElement("div"); s.className = "sheet on w28-sheet"; s.id = id;
+    s.innerHTML = '<div class="sheet-card"><div class="w28-hd"><b>' + title + '</b><button type="button" class="w28-x" aria-label="Close">✕</button></div><div class="w28-body"></div></div>';
+    var b = s.querySelector(".w28-body"); if (typeof body === "string") b.innerHTML = body; else if (body) b.appendChild(body);
+    function close() { s.classList.remove("on"); setTimeout(function () { try { s.dispatchEvent(new Event("w28close")); s.remove(); } catch (e) {} }, 60); }
+    s.querySelector(".w28-x").addEventListener("click", close);
+    s.addEventListener("click", function (e) { if (e.target === s) close(); });
+    document.body.appendChild(s); return s;
+  }
+  function openFinishing() {
+    var A = window.PMA_API, out = [], any = false;
+    nearKeys().reverse().forEach(function (k) {
+      var sh = null; try { sh = A && A.get && A.get(k); } catch (e) {}
+      if (!sh || !sh.ships) return;
+      var fin = sh.ships.filter(function (r) { return /fin/i.test(r.s || ""); });
+      out.push('<div class="w28-sec">' + esc(label(k)) + " · PMA sheet</div>");
+      if (!fin.length) { out.push('<div class="w28-row"><span>No ships marked finishing on this sheet</span></div>'); return; }
+      any = true;
+      fin.sort(function (a, b) { return String(a.c).localeCompare(String(b.c)); }).forEach(function (r) {
+        out.push('<div class="w28-row"><span>' + esc(r.v) + "<small>" + esc(r.c) + " · " + esc(r.t || "") + "</small></span><em>" + esc(String(r.s).replace("Wrkng-", "").replace("Idle-", "").replace("St/Fin", "start & finish")) + (r.g ? " · " + r.g + " gangs" : "") + "</em></div>");
+      });
+    });
+    if (!out.length) out.push('<div class="w28-row"><span>No PMA sheets loaded for these shifts yet.</span></div>');
+    sheet("w28Fin", "🏁 SHIPS FINISHING", '<div class="w28-note" style="margin:0 0 4px">From the PMA sheets for the shift being worked and the one being dispatched — newest first. These stay here after dispatch starts.</div>' + out.join(""));
+  }
+  function openDrops() {
+    var card = $("dropCard"); if (!card) { t("The Drop Log isn't loaded yet."); return; }
+    var home = card.parentNode, next = card.nextSibling;
+    var s = sheet("w28Drop", "📢 THE DROP LOG", null);
+    s.querySelector(".w28-body").appendChild(card);
+    s.addEventListener("w28close", function () { try { home.insertBefore(card, next && next.parentNode === home ? next : null); } catch (e) { try { $("scr-board").appendChild(card); } catch (x) {} } });
+    var obs = new MutationObserver(function () { if (!document.body.contains(s) || !s.classList.contains("on")) { obs.disconnect(); if (card.parentNode !== home) { try { home.insertBefore(card, next && next.parentNode === home ? next : null); } catch (e) {} } } });
+    obs.observe(document.body, { childList: true }); obs.observe(s, { attributes: true, attributeFilter: ["class"] });
+  }
+  function openMark() {
+    var D = window.DP;
+    if (!D || typeof D.openMark !== "function") { t("Marking isn't loaded yet."); return; }
+    var ok = true; try { ok = typeof D.canMark !== "function" || D.canMark(); } catch (e) {}
+    if (!ok) { t("🎯 Marking opens when the board goes live (6:30 AM / 4:30 PM)."); return; }
+    try { D.openMark(); } catch (e) { t("Couldn't open marking — try from the Hall."); }
+  }
+  function barHTML() {
+    var live = false; try { live = !!(window.DP && DP.canMark && DP.canMark()); } catch (e) {}
+    return '<button type="button" data-w28="mark"' + (live ? ' class="live"' : "") + '>🎯 MARK</button><button type="button" data-w28="drops">📢 DROPS</button><button type="button" data-w28="fin">🏁 FINISHING</button>';
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest && e.target.closest("[data-w28]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var w = b.getAttribute("data-w28"); if (w === "mark") openMark(); else if (w === "drops") openDrops(); else if (w === "fin") openFinishing();
+  }, true);
+  function armBars() {
+    /* the Hall Floor chat */
+    var rv = $("roomView"), title = $("roomTitle"), isFloor = !!(rv && title && /hall floor/i.test(title.textContent || ""));
+    var rb = $("w28RoomBar");
+    if (isFloor && rv) {
+      if (!rb) { rb = document.createElement("div"); rb.className = "w28-bar"; rb.id = "w28RoomBar"; var top = rv.querySelector(".room-top"); if (top) top.parentNode.insertBefore(rb, top.nextSibling); else rv.insertBefore(rb, rv.firstChild); }
+      var h = barHTML(); if (rb.__h !== h) { rb.innerHTML = h; rb.__h = h; } rb.style.display = "";
+    } else if (rb) rb.style.display = "none";
+    /* the Wire */
+    var sc = $("scr-board"), wb = $("w28WireBar");
+    if (sc && !wb) { wb = document.createElement("div"); wb.className = "w28-bar"; wb.id = "w28WireBar"; var wc = $("wireCard"); if (wc) wc.parentNode.insertBefore(wb, wc.nextSibling); else sc.insertBefore(wb, sc.firstChild); }
+    if (wb) { var h2 = barHTML(); if (wb.__h !== h2) { wb.innerHTML = h2; wb.__h = h2; } }
+    /* In Port: a FINISHING button on the card header */
+    var pp = $("pmaPort"), hd = pp && pp.querySelector(".card-h");
+    if (hd && !hd.querySelector(".w28-pin")) { var p = document.createElement("button"); p.type = "button"; p.className = "w28-pin"; p.setAttribute("data-w28", "fin"); p.textContent = "🏁 FINISHING"; hd.style.display = "flex"; hd.style.alignItems = "center"; hd.appendChild(p); }
+  }
+
+  /* ---------- wire up ---------- */
+  function tick() { try { armForm(); } catch (e) {} try { armBars(); } catch (e) {} try { bdayHide(); } catch (e) {} }
+  var n = 0; (function loop() { tick(); if (++n < 40) setTimeout(loop, 500); })();
+  setInterval(tick, 2500);
+})();
