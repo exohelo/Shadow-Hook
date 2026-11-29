@@ -1,8 +1,8 @@
-/* pm_desk.js (nov29a) — THE P MONEY DESK. The casino's own admin (P_MONEY, and the Keymaster) can fix bets
+/* pm_desk.js (nov29b) — THE P MONEY DESK. The casino's own admin (P_MONEY, and the Keymaster) can fix bets
    without waiting on the Keymaster: call off one bet, re-settle a whole board on the right stop letter or the
    right 2nd-call count, pay or charge a member for a fix, and read the fix log.
-   Everything is decided and checked on the server (pm_desk_* in Supabase): only desk admins get through, nobody
-   at the desk can touch his own bets or his own balance, every fix is logged and the member gets a notice.
+   Everything runs on the server (pm_desk_* in Supabase); only desk admins get through. nov29b (Keymaster): no limits,
+   it's his casino. One tap, any amount, his own bets too, no reason needed. Fixes still land in the log and members get a notice.
    The DESK button only shows while the casino is open, and only for a desk admin. */
 (function () {
   if (window.__pmDesk) return; window.__pmDesk = 1;
@@ -102,9 +102,9 @@
       return;
     }
     if (view.tab === "pay") {
-      B.innerHTML = '<p class="pd-note">Pay a member (or take back with a minus) when a fix doesn’t fit a button. Say why: the member sees it, and it goes in the fix log. Up to ⬡500,000 a time.</p>' +
+      B.innerHTML = '<p class="pd-note">Pay a member (or take back with a minus) when a fix doesn’t fit a button. The note is optional: the member sees it, and it goes in the fix log.</p>' +
         '<div class="pd-box"><div class="pd-f"><input class="w" id="pdPayH" placeholder="Handle" autocapitalize="characters"><input id="pdPayA" type="number" inputmode="numeric" placeholder="⬡ e.g. 5000 or -5000" style="width:170px"></div>' +
-        '<div class="pd-f" style="margin-top:8px"><input class="w" id="pdPayR" placeholder="Why (the member sees this)"><button type="button" class="pd-go" data-pay="1">SEND</button></div><div class="pd-msg" id="pdPayMsg"></div></div>';
+        '<div class="pd-f" style="margin-top:8px"><input class="w" id="pdPayR" placeholder="Note (optional, the member sees it)"><button type="button" class="pd-go" data-pay="1">SEND</button></div><div class="pd-msg" id="pdPayMsg"></div></div>';
       return;
     }
     if (view.tab === "log") {
@@ -130,9 +130,9 @@
     B.innerHTML = '<button type="button" class="pd-back" data-back="1">‹ All boards</button><h3 style="margin:0 0 6px;font:800 20px \'Barlow Condensed\',system-ui,sans-serif;letter-spacing:.1em">' + esc(nice(k)) + "</h3>" +
       '<div class="pd-box"><h4>RE-SETTLE BEAT THE CALL</h4><p class="pd-note" style="margin-top:0">Wrong stop letter? Pick where the board really stopped. Every bet on this board is paid again on that letter: winners get paid, wrong payouts are taken back.</p>' +
       '<div class="pd-f"><select id="pdStop">' + opts + '</select><label class="ck"><input type="checkbox" id="pdCyc"> it cycled (all 26)</label></div>' +
-      '<div class="pd-f" style="margin-top:8px"><input class="w" id="pdWhyC" placeholder="Why (members see this)"><button type="button" class="pd-go" data-rc="1">RE-SETTLE</button></div><div class="pd-msg" id="pdRcMsg"></div></div>' +
+      '<div class="pd-f" style="margin-top:8px"><input class="w" id="pdWhyC" placeholder="Note (optional, members see it)"><button type="button" class="pd-go" data-rc="1">RE-SETTLE</button></div><div class="pd-msg" id="pdRcMsg"></div></div>' +
       '<div class="pd-box"><h4>RE-SETTLE 2ND O/U</h4><p class="pd-note" style="margin-top:0">Wrong 2nd-call count? Type the real number of 2nd-call jobs.</p>' +
-      '<div class="pd-f"><input id="pdJobs" type="number" inputmode="numeric" placeholder="Jobs" style="width:110px"><input class="w" id="pdWhyO" placeholder="Why (members see this)"><button type="button" class="pd-go" data-ro="1">RE-SETTLE</button></div><div class="pd-msg" id="pdRoMsg"></div></div>' +
+      '<div class="pd-f"><input id="pdJobs" type="number" inputmode="numeric" placeholder="Jobs" style="width:110px"><input class="w" id="pdWhyO" placeholder="Note (optional, members see it)"><button type="button" class="pd-go" data-ro="1">RE-SETTLE</button></div><div class="pd-msg" id="pdRoMsg"></div></div>' +
       '<h4 style="margin:14px 0 8px;font:800 14px \'Barlow Condensed\',system-ui,sans-serif;letter-spacing:.14em;color:#f2c14e">EVERY BET ON THIS BOARD</h4><div class="pd-f" style="margin:0 0 10px"><input class="w" id="pdWhyV" placeholder="Why a bet is called off (members see this)"></div><div class="pd-list">Loading…</div>';
     rpc("pm_desk_boards", { p_days: 60 }).then(function (rows) {
       var r = (rows || []).filter(function (x) { return x.k === k; })[0], rec = r && r.rec || {};
@@ -156,6 +156,7 @@
 
   /* two taps for anything that moves bucks */
   function armed(b) {
+    return true;   /* nov29b: one tap */
     if (b.classList.contains("arm")) return true;
     sheet.querySelectorAll(".arm").forEach(function (x) { x.classList.remove("arm"); if (x._t) x.textContent = x._t; });
     b._t = b.textContent; b.classList.add("arm"); b.textContent = "TAP AGAIN";
@@ -208,7 +209,7 @@
     var py = t.closest("[data-pay]");
     if (py) {
       var h = sheet.querySelector("#pdPayH").value.trim(), a = parseInt(sheet.querySelector("#pdPayA").value, 10), r0 = sheet.querySelector("#pdPayR").value.trim();
-      if (!h || !a || !r0) { say("#pdPayMsg", false, "Handle, amount and why are all needed."); return; }
+      if (!h || !a) { say("#pdPayMsg", false, "Type a handle and an amount."); return; }
       if (!armed(py)) return;
       py.disabled = true;
       rpc("pm_desk_pay", { p_handle: h, p_amount: a, p_reason: r0 }).then(function (r) {
