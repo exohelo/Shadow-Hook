@@ -4,7 +4,8 @@
    with how far the board actually moved (start → end, letters moved, ↻ cycle). The closest ones set the range.
    Each day is tagged: 🎉 holiday · 🌧 rain (Open-Meteo hourly rain at the port during that shift) · 🌫 thin letters
    (the board before it cycled) · 🌫 partly thin (the two boards before it covered all 26 letters together).
-   Each has a "skip" box, checked unless the board coming up is that kind of day. A second tab lists every dispatch, newest first.
+   #nov29: a "Kind of day" chip row (All / Normal / Holidays / Rain / Thin / Partly thin, mix any) on both tabs replaces the skip boxes;
+   Find similar days starts on Normal plus whatever kind the board coming up is. A second tab lists every dispatch, newest first.
    Data: board_calc_history() (board_history + the ILWU sheet totals in dispatch_boards). */
 (function () {
   if (window.__histCalc) return; window.__histCalc = 1;
@@ -31,6 +32,12 @@
     ".hc-f input,.hc-f select{width:100%;box-sizing:border-box;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.2));background:rgba(0,0,0,.25);color:var(--bone,#fff);font:600 16px Inter,system-ui,sans-serif}" +
     "html.daylight .hc-f input,html.daylight .hc-f select{background:#fff;color:#1c2127;border-color:#cfd6dc}" +
     ".hc-ck{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 10px;font:600 12.5px Inter,sans-serif;color:var(--steel,#9aa3ad)}.hc-ck label{display:flex;align-items:center;gap:6px}" +
+    ".hc-kinds{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}" +
+    ".hc-kinds span.k{width:100%;font:700 11px/1.2 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--steel,#9aa3ad)}" +
+    ".hc-kinds button{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.22));background:none;color:var(--bone,#fff);font:700 13px/1 Inter,sans-serif;cursor:pointer}" +
+    ".hc-kinds button i{font-style:normal;font-weight:600;opacity:.7;font-size:12px}" +
+    ".hc-kinds button.on{background:#1f8f5f;border-color:#1f8f5f;color:#fff}.hc-kinds button.on i{opacity:.9}" +
+    "html.daylight .hc-kinds button{color:#1c2127;border-color:#cfd6dc}html.daylight .hc-kinds button.on{color:#fff;border-color:#1f8f5f}" +
     ".hc-go{width:100%;min-height:46px;border-radius:12px;border:0;background:#1f8f5f;color:#fff;font:800 14px/1 Inter,sans-serif;letter-spacing:.1em;cursor:pointer}" +
     ".hc-sum{margin:12px 0 6px;padding:12px;border-radius:12px;background:rgba(31,143,95,.14);border:1px solid rgba(31,143,95,.4);font:600 13.5px/1.5 Inter,sans-serif;color:var(--bone,#fff)}html.daylight .hc-sum{color:#1c2127}" +
     ".hc-sum b{color:#3ddc84}html.daylight .hc-sum b{color:#147a45}" +
@@ -100,6 +107,35 @@
     if (x.c) o.push('<span class="hc-tag">↻ cycle</span>');
     return o.join("");
   }
+  /* #nov29: kind-of-day chips. "all" alone, or any mix of normal / holiday / rain / thin / partly thin (a day shows if it is any of them) */
+  var KINDS = [["all", "All days"], ["normal", "Normal"], ["hol", "\uD83C\uDF89 Holidays"], ["rain", "\uD83C\uDF27 Rain"], ["thin", "\uD83C\uDF2B Thin"], ["part", "\uD83C\uDF2B Partly thin"]];
+  var SEL = { calc: { all: true }, all: { all: true } };
+  function isNormal(x) { return !x.hol && !x.rain && !x.thin && !x.part; }
+  function passes(x, sel) {
+    if (!sel || sel.all) return true;
+    return !!((sel.normal && isNormal(x)) || (sel.hol && x.hol) || (sel.rain && x.rain) || (sel.thin && x.thin) || (sel.part && x.part));
+  }
+  function kindsHTML(which) { return '<div class="hc-kinds" data-kinds="' + which + '"><span class="k">Kind of day</span>' + KINDS.map(function (k) { return '<button type="button" data-k="' + k[0] + '">' + k[1] + "<i></i></button>"; }).join("") + "</div>"; }
+  function paintKinds(which, rows) {
+    var box = document.querySelector('[data-kinds="' + which + '"]'); if (!box) return;
+    var sel = SEL[which];
+    box.querySelectorAll("button").forEach(function (b) {
+      var k = b.getAttribute("data-k"); b.classList.toggle("on", !!sel[k]);
+      var i = b.querySelector("i");
+      if (i) i.textContent = rows ? " " + rows.filter(function (x) { return k === "all" ? true : passes(x, (function () { var o = {}; o[k] = true; return o; })()); }).length : "";
+    });
+  }
+  function tapKind(which, k) {
+    var sel = SEL[which];
+    if (k === "all") { SEL[which] = { all: true }; return; }
+    delete sel.all; sel[k] = !sel[k]; if (!sel[k]) delete sel[k];
+    if (!Object.keys(sel).length) SEL[which] = { all: true };
+  }
+  function kindWords(sel) {
+    if (!sel || sel.all) return "";
+    var w = []; if (sel.normal) w.push("normal"); if (sel.hol) w.push("holiday"); if (sel.rain) w.push("rain"); if (sel.thin) w.push("thin-letter"); if (sel.part) w.push("partly thin");
+    return w.join(" / ") + " ";
+  }
   function rowHTML(x, i, Q) {
     var q = Q || {};
     return '<div class="hc-row"><div class="a"><span>' + (i != null ? '<span class="hc-rk">' + (i + 1) + ".</span>" : "") + esc(lbl(x)) + "</span><em>" + esc(x.s || "?") + " → " + esc(x.e || "?") + " · " + (x.m == null ? "?" : x.m) + " letter" + (x.m === 1 ? "" : "s") + "</em></div>" +
@@ -156,13 +192,12 @@
     var th = { thin: false, part: false };
     try { var R = await load(), prev = R.filter(function (x) { return x.k < cur.k; }); var p1 = prev[0], p2 = prev[1];
       th.thin = !!(p1 && p1.c); th.part = !th.thin && !!(p1 && p2 && (p1.m || 0) + (p2.m || 0) >= 26); } catch (e) {}
-    var ct = $("hcNoThin"), cp = $("hcNoPart");
-    if (ct) ct.checked = !th.thin; if (cp) cp.checked = !th.part;
-    cur.thin = th.thin; cur.part = th.part;
-    var ch = $("hcNoHol"), cr = $("hcNoRain");
-    if (ch && !ch.dataset.touched) ch.checked = !hol;
-    if (cr && !cr.dataset.touched) cr.checked = wet === false;
-    cur.hol = hol; cur.wet = wet;
+    cur.thin = th.thin; cur.part = th.part; cur.hol = hol; cur.wet = wet;
+    /* compare to normal days plus days like this one (a wet board also matches rain days, and so on) */
+    if (!SEL.touched) {
+      var s0 = { normal: true }; if (hol) s0.hol = true; if (wet !== false) s0.rain = true; if (th.thin) s0.thin = true; if (th.part) s0.part = true;
+      SEL.calc = s0; paintKinds("calc");
+    }
     var m = /^\d{4}-(\d{2})-(\d{2})_(\w{3})_(AM|PM)$/.exec(cur.k), note = $("hcNow");
     if (note && m) note.innerHTML = "Filled in with the numbers for <b>" + m[3] + " " + (+m[1]) + "/" + (+m[2]) + " · " + (m[4] === "AM" ? "day" : "night") + "</b>, the board coming up" +
       (cur.hol ? " (🎉 " + esc(cur.hol) + ")" : "") + (cur.wet ? " (🌧 rain in the forecast)" : "") + (cur.thin ? " (🌫 thin letters: the last board cycled)" : cur.part ? " (🌫 partly thin: the last two boards covered all 26 letters)" : "") + ". Change any of them to try other numbers.";
@@ -183,12 +218,12 @@
         '<label class="hc-f"><span>Hall</span><input id="hcHall" type="number" inputmode="numeric" placeholder="1200"></label>' +
         '<label class="hc-f"><span>PMA total</span><input id="hcPma" type="number" inputmode="numeric" placeholder="2402"></label></div>' +
         '<div class="hc-g"><label class="hc-f"><span>Board starts on <small style="text-transform:none;letter-spacing:0">(optional)</small></span><input id="hcStart" placeholder="Q4933" value="' + esc(u.start || "") + '" autocapitalize="characters"></label><div></div></div>' +
-        '<div class="hc-ck"><label><input type="checkbox" id="hcNoHol"> skip holidays</label><label><input type="checkbox" id="hcNoRain"> skip rain days</label><label><input type="checkbox" id="hcNoThin"> skip thin letters</label><label><input type="checkbox" id="hcNoPart"> skip partly thin</label></div>' +
+        kindsHTML("calc") +
         '<button type="button" class="hc-go" id="hcGo">FIND SIMILAR DISPATCHES</button><div id="hcOut"></div>' +
         '<div class="hc-note">Type any of the three numbers — the more you fill in, the better the match. Casual and Hall are the ILWU sheet\u2019s casual jobs and its total, PMA total is the PMA sheet. Older days may not have a hall total; they are matched on the other numbers.</div>' +
       "</div>" +
       '<div data-hcp="all" style="display:none"><div class="hc-g"><label class="hc-f"><span>Day</span><select id="hcADay"><option value="">Any day</option>' + DOWS.map(function (d) { return "<option>" + d + "</option>"; }).join("") + '</select></label>' +
-        '<label class="hc-f"><span>Shift</span><select id="hcASh"><option value="">Both</option><option value="AM">Day</option><option value="PM">Night</option></select></label></div><div id="hcAll"></div></div>' +
+        '<label class="hc-f"><span>Shift</span><select id="hcASh"><option value="">Both</option><option value="AM">Day</option><option value="PM">Night</option></select></label></div>' + kindsHTML("all") + '<div id="hcAll"></div></div>' +
       "</div>";
     document.body.appendChild(s);
     function close() { s.classList.remove("on"); setTimeout(function () { s.remove(); }, 60); }
@@ -201,6 +236,18 @@
       if (b.getAttribute("data-hct") === "all") paintAll(true);
     });
     $("hcGo").addEventListener("click", find);
+    SEL = { calc: { all: true }, all: { all: true } };
+    s.querySelectorAll("[data-kinds]").forEach(function (box) {
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-k]"); if (!b) return;
+        var which = box.getAttribute("data-kinds");
+        if (which === "calc") SEL.touched = true;
+        tapKind(which, b.getAttribute("data-k"));
+        if (which === "calc") { paintKinds("calc"); if ($("hcOut") && $("hcOut").innerHTML) find(); }
+        else paintAll(true);
+      });
+    });
+    paintKinds("calc"); paintKinds("all");
     s.querySelectorAll("#hcCas,#hcHall,#hcPma,#hcStart,#hcDay,#hcSh").forEach(function (i) { i.addEventListener("input", function () { i.dataset.touched = "1"; }); i.addEventListener("change", function () { i.dataset.touched = "1"; }); });
     prefill();
     s.querySelectorAll("#hcCas,#hcHall,#hcPma,#hcStart").forEach(function (i) { i.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); find(); } }); });
@@ -213,11 +260,10 @@
     var rows; try { rows = await load(); } catch (e) { out.innerHTML = '<div class="hc-note">Couldn\'t load the history. Check your signal and try again.</div>'; return; }
     var Q = { cas: num("hcCas"), hall: num("hcHall"), pma: num("hcPma") }, day = $("hcDay").value, sh = $("hcSh").value;
     if (Q.cas == null && Q.hall == null && Q.pma == null) { out.innerHTML = '<div class="hc-note" style="color:#e0a83e">Type at least one number: casual jobs, hall or PMA total.</div>'; return; }
-    var noHol = $("hcNoHol").checked, noRain = $("hcNoRain").checked, noThin = $("hcNoThin").checked, noPart = $("hcNoPart").checked;
     var scored = [];
     rows.forEach(function (x) {
       if (day && x.w !== day) return; if (sh && x.sh !== sh) return;
-      if (noHol && x.hol) return; if (noRain && x.rain) return; if (noThin && x.thin) return; if (noPart && x.part) return;
+      if (!passes(x, SEL.calc)) return;
       if (x.m == null) return;
       var parts = 0, tot = 0;
       ["cas", "hall", "pma"].forEach(function (f) { if (Q[f] != null && x[f] != null && x[f] > 0) { parts++; tot += Math.abs(x[f] - Q[f]) / Q[f]; } });
@@ -233,7 +279,7 @@
     var start = String(($("hcStart") || {}).value || "").toUpperCase().trim();
     var endTxt = "";
     if (/^[A-Z]/.test(start)) { var a = addLetters(start, lo), b = addLetters(start, hi), m = addLetters(start, avg); endTxt = "<br>From <b>" + esc(start) + "</b> that lands around <b>" + m + "</b> (range <b>" + a + "</b>–<b>" + b + "</b>)."; }
-    out.innerHTML = '<div class="hc-sum">The 5 closest ' + (day ? day + " " : "") + (sh ? (sh === "AM" ? "day" : "night") + " " : "") + "dispatches moved <b>" + lo + (hi !== lo ? "–" + hi : "") + " letters</b> (avg <b>" + (Math.round(avg * 10) / 10) + "</b>)" + (laps ? ", " + laps + " of them cycled" : "") + "." + endTxt + "</div>" +
+    out.innerHTML = '<div class="hc-sum">The 5 closest ' + kindWords(SEL.calc) + (day ? day + " " : "") + (sh ? (sh === "AM" ? "day" : "night") + " " : "") + "dispatches moved <b>" + lo + (hi !== lo ? "–" + hi : "") + " letters</b> (avg <b>" + (Math.round(avg * 10) / 10) + "</b>)" + (laps ? ", " + laps + " of them cycled" : "") + "." + endTxt + "</div>" +
       scored.slice(0, 25).map(function (o, i) { return rowHTML(o.x, i, Q); }).join("") +
       (scored.length > 25 ? '<div class="hc-note">Showing the 25 closest of ' + scored.length + " matching dispatches.</div>" : "");
   }
@@ -243,11 +289,13 @@
     if (reset) { allShown = 0; box.innerHTML = '<div class="hc-note">Loading…</div>'; }
     var rows; try { rows = await load(); } catch (e) { box.innerHTML = '<div class="hc-note">Couldn\'t load the history.</div>'; return; }
     var day = $("hcADay").value, sh = $("hcASh").value;
-    var list = rows.filter(function (x) { return (!day || x.w === day) && (!sh || x.sh === sh); });
+    var base = rows.filter(function (x) { return (!day || x.w === day) && (!sh || x.sh === sh); });
+    paintKinds("all", base);
+    var list = base.filter(function (x) { return passes(x, SEL.all); });
     var next = list.slice(allShown, allShown + 60); allShown += next.length;
     var html = next.map(function (x) { return rowHTML(x, null, null); }).join("");
     var more = box.querySelector(".hc-more"); if (more) more.remove();
-    if (reset) box.innerHTML = '<div class="hc-note" style="margin:0 0 4px">' + list.length + " dispatches · newest first</div>" + html; else box.insertAdjacentHTML("beforeend", html);
+    if (reset) box.innerHTML = '<div class="hc-note" style="margin:0 0 4px">' + list.length + " " + kindWords(SEL.all) + "dispatches · newest first</div>" + html; else box.insertAdjacentHTML("beforeend", html);
     if (allShown < list.length) { var b = document.createElement("button"); b.type = "button"; b.className = "hc-more"; b.textContent = "Show more (" + (list.length - allShown) + " left)"; b.addEventListener("click", function () { paintAll(false); }); box.appendChild(b); }
   }
 
