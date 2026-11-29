@@ -17,37 +17,60 @@
 
   var css = document.createElement("style"); css.id = "histCalcCSS";
   css.textContent =
-    "#hcBtn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;margin:0 0 12px;padding:0 44px;border-radius:16px;border:0;background:linear-gradient(180deg,#25b07a,#1a8458);color:#fff;font:800 16px/1 'Barlow Condensed',Inter,system-ui,sans-serif;letter-spacing:.14em;cursor:pointer;box-shadow:0 5px 0 #0f5c3c,0 10px 22px rgba(15,92,60,.35);-webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s}" +
-    "#hcBtn small{font:600 12px/1 Inter,system-ui,sans-serif;letter-spacing:0;color:rgba(255,255,255,.85)}" +
-    "#hcBtn:after{content:'\\203A';position:absolute;right:18px;top:50%;transform:translateY(-52%);font:700 30px/1 Inter,sans-serif;color:#fff}" +
-    "#hcBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #0f5c3c,0 4px 10px rgba(15,92,60,.3)}" +
-    "html.daylight #hcBtn{background:linear-gradient(180deg,#25b07a,#1a8458);color:#fff}" +
-    "#hcSheet{z-index:9000!important}#hcSheet .sheet-card{max-height:90vh;overflow:auto;text-align:left}" +
-    ".hc-hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.hc-hd b{font:800 19px/1.1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.1em;color:var(--bone,#fff)}html.daylight .hc-hd b{color:#1c2127}" +
-    ".hc-x{margin-left:auto;width:36px;height:36px;border-radius:50%;border:1px solid var(--line,rgba(255,255,255,.25));background:none;color:inherit;font:700 18px/1 Inter,sans-serif;cursor:pointer}" +
-    ".hc-tabs{display:flex;gap:6px;margin:0 0 12px}.hc-tabs button{flex:1;padding:10px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.2));background:none;color:var(--bone,#fff);font:800 12.5px/1 Inter,sans-serif;letter-spacing:.06em;cursor:pointer}" +
-    ".hc-tabs button.on{background:#1f8f5f;border-color:#1f8f5f;color:#fff}html.daylight .hc-tabs button{color:#1c2127}html.daylight .hc-tabs button.on{color:#fff}" +
-    ".hc-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.hc-g3{grid-template-columns:1fr 1fr 1fr}" +
-    ".hc-f span{display:block;font:700 11px/1.2 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--steel,#9aa3ad);margin-bottom:4px}" +
-    ".hc-f input,.hc-f select{width:100%;box-sizing:border-box;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.2));background:rgba(0,0,0,.25);color:var(--bone,#fff);font:600 16px Inter,system-ui,sans-serif}" +
-    "html.daylight .hc-f input,html.daylight .hc-f select{background:#fff;color:#1c2127;border-color:#cfd6dc}" +
-    ".hc-ck{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 10px;font:600 12.5px Inter,sans-serif;color:var(--steel,#9aa3ad)}.hc-ck label{display:flex;align-items:center;gap:6px}" +
-    ".hc-kinds{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}" +
-    ".hc-kinds span.k{width:100%;font:700 11px/1.2 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--steel,#9aa3ad)}" +
-    ".hc-kinds button{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.22));background:none;color:var(--bone,#fff);font:700 13px/1 Inter,sans-serif;cursor:pointer}" +
-    ".hc-kinds button i{font-style:normal;font-weight:600;opacity:.7;font-size:12px}" +
-    ".hc-kinds button.on{background:#1f8f5f;border-color:#1f8f5f;color:#fff}.hc-kinds button.on i{opacity:.9}" +
-    "html.daylight .hc-kinds button{color:#1c2127;border-color:#cfd6dc}html.daylight .hc-kinds button.on{color:#fff;border-color:#1f8f5f}" +
-    ".hc-go{width:100%;min-height:46px;border-radius:12px;border:0;background:#1f8f5f;color:#fff;font:800 14px/1 Inter,sans-serif;letter-spacing:.1em;cursor:pointer}" +
-    ".hc-sum{margin:12px 0 6px;padding:12px;border-radius:12px;background:rgba(31,143,95,.14);border:1px solid rgba(31,143,95,.4);font:600 13.5px/1.5 Inter,sans-serif;color:var(--bone,#fff)}html.daylight .hc-sum{color:#1c2127}" +
-    ".hc-sum b{color:#3ddc84}html.daylight .hc-sum b{color:#147a45}" +
-    ".hc-row{padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.1));font:500 13px/1.4 Inter,sans-serif;color:var(--bone,#fff)}html.daylight .hc-row{color:#1c2127}" +
-    ".hc-row .a{display:flex;justify-content:space-between;gap:8px;font-weight:700}.hc-row .a em{font-style:normal;font-weight:800;color:#3ddc84;white-space:nowrap}html.daylight .hc-row .a em{color:#147a45}" +
-    ".hc-row .b{color:var(--steel,#9aa3ad);font-size:12.5px}.hc-row .b i{font-style:normal;font-weight:700}.hc-row .b i.up{color:#e0a83e}.hc-row .b i.dn{color:#5fb7ff}" +
-    ".hc-tag{display:inline-block;margin:4px 4px 0 0;padding:2px 7px;border-radius:999px;font:700 11px/1.5 Inter,sans-serif;background:rgba(255,255,255,.08);color:var(--bone,#fff)}html.daylight .hc-tag{background:#eef1f4;color:#1c2127}" +
-    ".hc-rk{display:inline-block;min-width:22px;margin-right:6px;color:var(--steel,#9aa3ad)}" +
-    ".hc-more{width:100%;margin-top:10px;min-height:42px;border-radius:12px;border:1px solid var(--line,rgba(255,255,255,.2));background:none;color:inherit;font:700 13px Inter,sans-serif;cursor:pointer}" +
-    ".hc-note{font:500 11.5px/1.5 Inter,sans-serif;color:var(--steel,#9aa3ad);margin:10px 0 0}";
+    /* the button: a pill on the same row as "How sure is this call?" */
+    "#hcRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}#hcRow>#v2How{flex:0 1 auto;margin-top:0!important}" +
+    "#hcRow:has(#v2How[open])>#v2How{flex-basis:100%;order:2}" +
+    "#hcBtn{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 12px;border-radius:999px;border:0;background:#16a36b;color:#fff;font:700 14px/1 Inter,system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 2px 0 #0d6b46,0 6px 16px rgba(22,163,107,.28);-webkit-tap-highlight-color:transparent}" +
+    "#hcBtn svg{width:18px;height:18px;flex:none}#hcBtn b{font-weight:700}#hcBtn i{font-style:normal;font-size:18px;line-height:1;margin-left:2px;opacity:.85}" +
+    "#hcBtn:active{transform:translateY(1px);box-shadow:0 1px 0 #0d6b46,0 3px 8px rgba(22,163,107,.25)}" +
+    /* the page */
+    "#hcSheet{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:#0d1015;color:#e8ebef;font:400 15px/1.45 Inter,system-ui,-apple-system,sans-serif;animation:hcIn .22s ease-out}" +
+    "@keyframes hcIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}" +
+    "#hcSheet *{box-sizing:border-box}" +
+    ".hc-top{flex:none;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 12px;background:rgba(13,16,21,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.07)}" +
+    ".hc-bar{display:flex;align-items:center;gap:10px;max-width:680px;margin:0 auto}" +
+    ".hc-x{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#e8ebef;font:500 22px/1 Inter,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}" +
+    ".hc-ttl{flex:1;min-width:0}.hc-ttl b{display:block;font:700 19px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.01em}.hc-ttl span{display:block;font-size:12.5px;color:#8b95a3}" +
+    ".hc-tabs{display:flex;gap:4px;max-width:680px;margin:12px auto 0;padding:4px;border-radius:12px;background:rgba(255,255,255,.06)}" +
+    ".hc-tabs button{flex:1;height:36px;border-radius:9px;border:0;background:none;color:#a9b2bf;font:600 14px/1 Inter,sans-serif;cursor:pointer}" +
+    ".hc-tabs button.on{background:#e8ebef;color:#0d1015}" +
+    ".hc-body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 40px)}" +
+    ".hc-in{max-width:680px;margin:0 auto}" +
+    ".hc-card{background:#151a21;border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:14px;margin:0 0 12px}" +
+    ".hc-lab{display:block;margin:0 0 8px;font:600 12px/1.2 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#7f8996}" +
+    ".hc-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hc-g3{grid-template-columns:1fr 1fr 1fr}" +
+    ".hc-f span{display:block;margin:0 0 6px;font:500 12.5px/1.2 Inter,sans-serif;color:#8b95a3}.hc-f span small{font-size:11.5px;color:#66707d}" +
+    ".hc-f input,.hc-f select{width:100%;height:48px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#0f1318;color:#f3f5f7;font:600 17px Inter,system-ui,sans-serif;-webkit-appearance:none;appearance:none}" +
+    ".hc-f select{background-image:linear-gradient(45deg,transparent 50%,#8b95a3 50%),linear-gradient(135deg,#8b95a3 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}" +
+    ".hc-f input:focus,.hc-f select:focus{outline:none;border-color:#16a36b;box-shadow:0 0 0 3px rgba(22,163,107,.2)}" +
+    ".hc-note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:#7f8996}.hc-note b{color:#c9d0d8;font-weight:600}" +
+    ".hc-kinds{display:flex;gap:8px;overflow-x:auto;margin:0 -14px;padding:0 14px 2px;scrollbar-width:none}.hc-kinds::-webkit-scrollbar{display:none}" +
+    ".hc-kinds span.k{display:none}" +
+    ".hc-kinds button{flex:none;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:#0f1318;color:#d4d9df;font:600 13.5px/1 Inter,sans-serif;cursor:pointer;white-space:nowrap}" +
+    ".hc-kinds button i{font-style:normal;font-weight:600;font-size:12px;color:#7f8996}" +
+    ".hc-kinds button.on{background:#16a36b;border-color:#16a36b;color:#fff}.hc-kinds button.on i{color:rgba(255,255,255,.8)}" +
+    ".hc-go{width:100%;height:52px;border-radius:14px;border:0;background:#16a36b;color:#fff;font:700 16px/1 Inter,sans-serif;cursor:pointer;box-shadow:0 8px 20px rgba(22,163,107,.25)}.hc-go:active{transform:scale(.99)}" +
+    ".hc-sum{margin:16px 0 14px;padding:18px;border-radius:18px;background:linear-gradient(160deg,#173b2d,#12241d);border:1px solid rgba(22,163,107,.35)}" +
+    ".hc-sum .k1{font:600 12px/1.2 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#7fd3ac}" +
+    ".hc-sum .big{margin:6px 0 2px;font:800 40px/1 Inter,system-ui,sans-serif;letter-spacing:-.02em;color:#fff}.hc-sum .big small{font-size:17px;font-weight:600;color:#b8e6cf;letter-spacing:0;margin-left:6px}" +
+    ".hc-sum .k2{font-size:14px;color:#b8e6cf}.hc-sum .k2 b{color:#fff}" +
+    ".hc-sum .land{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.25);font-size:14px;color:#d8f2e5}.hc-sum .land b{font:800 20px/1 Inter,sans-serif;color:#fff}" +
+    ".hc-sec{margin:18px 0 10px;font:600 12px/1.2 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#7f8996}" +
+    ".hc-row{display:flex;gap:12px;align-items:stretch;padding:12px;margin:0 0 8px;border-radius:14px;background:#151a21;border:1px solid rgba(255,255,255,.06)}" +
+    ".hc-row .dt{flex:none;width:54px;text-align:center;padding:6px 0;border-radius:10px;background:#0f1318}.hc-row .dt b{display:block;font:700 15px/1.2 Inter,sans-serif}.hc-row .dt span{display:block;font-size:11.5px;color:#8b95a3}" +
+    ".hc-row .dt.n{background:#1a1730}.hc-row .dt.n b{color:#c9c2ff}" +
+    ".hc-row .md{flex:1;min-width:0}.hc-row .md .t{font:600 14px/1.3 Inter,sans-serif;color:#e8ebef}.hc-row .md .t .rk{color:#66707d;margin-right:4px}" +
+    ".hc-row .md .s{margin-top:3px;font-size:12.5px;line-height:1.5;color:#8b95a3}.hc-row .md .s b{color:#c9d0d8;font-weight:600}.hc-row .md .s i{font-style:normal;font-weight:600}.hc-row .md .s i.up{color:#f0b45a}.hc-row .md .s i.dn{color:#6cb8ff}" +
+    ".hc-row .mv{flex:none;min-width:64px;text-align:right;display:flex;flex-direction:column;justify-content:center}.hc-row .mv b{font:800 26px/1 Inter,sans-serif;color:#3fd28f;letter-spacing:-.02em}.hc-row .mv span{font-size:11.5px;color:#8b95a3;margin-top:3px;white-space:nowrap}" +
+    ".hc-row .mv.cy b{color:#ffb35c}" +
+    ".hc-tag{display:inline-flex;align-items:center;gap:4px;margin:6px 6px 0 0;padding:3px 8px;border-radius:999px;font:600 11.5px/1.4 Inter,sans-serif;background:rgba(255,255,255,.07);color:#cfd5dc}" +
+    ".hc-more{width:100%;margin-top:6px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:none;color:#d4d9df;font:600 14px Inter,sans-serif;cursor:pointer}" +
+    /* daylight */
+    "html.daylight #hcSheet{background:#f4f6f8;color:#14181d}html.daylight .hc-top{background:rgba(244,246,248,.92);border-color:rgba(0,0,0,.07)}" +
+    "html.daylight .hc-x{background:#fff;border-color:#dde2e7;color:#14181d}html.daylight .hc-tabs{background:#e6eaee}html.daylight .hc-tabs button{color:#58626e}html.daylight .hc-tabs button.on{background:#14181d;color:#fff}" +
+    "html.daylight .hc-card,html.daylight .hc-row{background:#fff;border-color:#e3e7eb}html.daylight .hc-f input,html.daylight .hc-f select,html.daylight .hc-kinds button,html.daylight .hc-row .dt{background:#f4f6f8;border-color:#dde2e7;color:#14181d}" +
+    "html.daylight .hc-kinds button.on{background:#16a36b;color:#fff;border-color:#16a36b}html.daylight .hc-row .md .t{color:#14181d}html.daylight .hc-row .md .s b,html.daylight .hc-note b{color:#2a3139}" +
+    "html.daylight .hc-tag{background:#eef1f4;color:#2a3139}html.daylight .hc-more{color:#14181d;border-color:#dde2e7}html.daylight .hc-row .dt.n{background:#ece9ff}html.daylight .hc-row .dt.n b{color:#4b3fb8}";
   document.head.appendChild(css);
 
   /* ---------- data ---------- */
@@ -137,10 +160,12 @@
     return w.join(" / ") + " ";
   }
   function rowHTML(x, i, Q) {
-    var q = Q || {};
-    return '<div class="hc-row"><div class="a"><span>' + (i != null ? '<span class="hc-rk">' + (i + 1) + ".</span>" : "") + esc(lbl(x)) + "</span><em>" + esc(x.s || "?") + " → " + esc(x.e || "?") + " · " + (x.m == null ? "?" : x.m) + " letter" + (x.m === 1 ? "" : "s") + "</em></div>" +
-      '<div class="b">Casual jobs <b>' + n(x.cas) + "</b>" + (q.cas != null ? diff(x.cas, q.cas) : "") + " · Hall <b>" + n(x.hall) + "</b>" + (q.hall != null ? diff(x.hall, q.hall) : "") + " · PMA total <b>" + n(x.pma) + "</b>" + (q.pma != null ? diff(x.pma, q.pma) : "") + "</div>" +
-      (tags(x) ? "<div>" + tags(x) + "</div>" : "") + "</div>";
+    var q = Q || {}, p = x.d.split("-"), night = x.sh !== "AM";
+    return '<div class="hc-row"><div class="dt' + (night ? " n" : "") + '"><b>' + esc(x.w) + "</b><span>" + (+p[1]) + "/" + (+p[2]) + "/" + p[0].slice(2) + "</span><span>" + (night ? "night" : "day") + "</span></div>" +
+      '<div class="md"><div class="t">' + (i != null ? '<span class="rk">#' + (i + 1) + "</span>" : "") + esc(x.s || "?") + " \u2192 " + esc(x.e || "?") + "</div>" +
+      '<div class="s">Casual <b>' + n(x.cas) + "</b>" + (q.cas != null ? diff(x.cas, q.cas) : "") + " \u00b7 Hall <b>" + n(x.hall) + "</b>" + (q.hall != null ? diff(x.hall, q.hall) : "") + " \u00b7 PMA <b>" + n(x.pma) + "</b>" + (q.pma != null ? diff(x.pma, q.pma) : "") + "</div>" +
+      (tags(x) ? "<div>" + tags(x) + "</div>" : "") + "</div>" +
+      '<div class="mv' + (x.c ? " cy" : "") + '"><b>' + (x.m == null ? "?" : x.m) + "</b><span>" + (x.c ? "cycled" : "letter" + (x.m === 1 ? "" : "s")) + "</span></div></div>";
   }
   function upcoming() {
     var day = null, sh = null, start = null;
@@ -207,28 +232,30 @@
   function open() {
     var u = upcoming();
     var s = $("hcSheet"); if (s) s.remove();
-    s = document.createElement("div"); s.className = "sheet on"; s.id = "hcSheet";
-    s.innerHTML = '<div class="sheet-card"><div class="hc-hd"><b>📜 DISPATCH HISTORY</b><button type="button" class="hc-x" aria-label="Close">✕</button></div>' +
-      '<div class="hc-tabs"><button type="button" class="on" data-hct="calc">Find similar days</button><button type="button" data-hct="all">Every dispatch</button></div>' +
+    s = document.createElement("div"); s.id = "hcSheet"; s.setAttribute("role", "dialog"); s.setAttribute("aria-label", "Dispatch history");
+    s.innerHTML = '<div class="hc-top"><div class="hc-bar"><button type="button" class="hc-x" aria-label="Back">\u2039</button><div class="hc-ttl"><b>Dispatch history</b><span id="hcCount">Every dispatch since Dec 2024</span></div></div>' +
+      '<div class="hc-tabs"><button type="button" class="on" data-hct="calc">Find similar days</button><button type="button" data-hct="all">Every dispatch</button></div></div>' +
+      '<div class="hc-body"><div class="hc-in">' +
       '<div data-hcp="calc">' +
-        '<div class="hc-g"><label class="hc-f"><span>Day</span><select id="hcDay"><option value="">Any day</option>' + DOWS.map(function (d) { return '<option' + (d === u.day ? " selected" : "") + ">" + d + "</option>"; }).join("") + '</select></label>' +
+        '<div class="hc-card"><span class="hc-lab">The board</span><div class="hc-g"><label class="hc-f"><span>Day</span><select id="hcDay"><option value="">Any day</option>' + DOWS.map(function (d) { return '<option' + (d === u.day ? " selected" : "") + ">" + d + "</option>"; }).join("") + '</select></label>' +
         '<label class="hc-f"><span>Shift</span><select id="hcSh"><option value="AM"' + (u.sh === "AM" ? " selected" : "") + '>Day</option><option value="PM"' + (u.sh === "PM" ? " selected" : "") + '>Night</option><option value="">Both</option></select></label></div>' +
-        '<div class="hc-note" id="hcNow" style="margin:0 0 8px"></div>' +
-        '<div class="hc-g hc-g3"><label class="hc-f"><span>Casual jobs</span><input id="hcCas" type="number" inputmode="numeric" placeholder="970"></label>' +
+        '<div class="hc-note" id="hcNow"></div></div>' +
+        '<div class="hc-card"><span class="hc-lab">The numbers</span><div class="hc-g hc-g3"><label class="hc-f"><span>Casual jobs</span><input id="hcCas" type="number" inputmode="numeric" placeholder="970"></label>' +
         '<label class="hc-f"><span>Hall</span><input id="hcHall" type="number" inputmode="numeric" placeholder="1200"></label>' +
         '<label class="hc-f"><span>PMA total</span><input id="hcPma" type="number" inputmode="numeric" placeholder="2402"></label></div>' +
-        '<div class="hc-g"><label class="hc-f"><span>Board starts on <small style="text-transform:none;letter-spacing:0">(optional)</small></span><input id="hcStart" placeholder="Q4933" value="' + esc(u.start || "") + '" autocapitalize="characters"></label><div></div></div>' +
-        kindsHTML("calc") +
-        '<button type="button" class="hc-go" id="hcGo">FIND SIMILAR DISPATCHES</button><div id="hcOut"></div>' +
-        '<div class="hc-note">Type any of the three numbers — the more you fill in, the better the match. Casual and Hall are the ILWU sheet\u2019s casual jobs and its total, PMA total is the PMA sheet. Older days may not have a hall total; they are matched on the other numbers.</div>' +
+        '<div class="hc-g" style="margin-top:10px"><label class="hc-f"><span>Board starts on <small>(optional)</small></span><input id="hcStart" placeholder="Q4933" value="' + esc(u.start || "") + '" autocapitalize="characters"></label><div></div></div></div>' +
+        '<div class="hc-card"><span class="hc-lab">Kind of day</span>' + kindsHTML("calc") + "</div>" +
+        '<button type="button" class="hc-go" id="hcGo">Find similar dispatches</button><div id="hcOut"></div>' +
+        '<div class="hc-note">Type any of the three numbers \u2014 the more you fill in, the better the match. Casual and Hall are the ILWU sheet\u2019s casual jobs and its total; PMA total is the PMA sheet. Older days may not have a hall total; they are matched on the other numbers.</div>' +
       "</div>" +
-      '<div data-hcp="all" style="display:none"><div class="hc-g"><label class="hc-f"><span>Day</span><select id="hcADay"><option value="">Any day</option>' + DOWS.map(function (d) { return "<option>" + d + "</option>"; }).join("") + '</select></label>' +
-        '<label class="hc-f"><span>Shift</span><select id="hcASh"><option value="">Both</option><option value="AM">Day</option><option value="PM">Night</option></select></label></div>' + kindsHTML("all") + '<div id="hcAll"></div></div>' +
-      "</div>";
+      '<div data-hcp="all" style="display:none"><div class="hc-card"><div class="hc-g"><label class="hc-f"><span>Day</span><select id="hcADay"><option value="">Any day</option>' + DOWS.map(function (d) { return "<option>" + d + "</option>"; }).join("") + '</select></label>' +
+        '<label class="hc-f"><span>Shift</span><select id="hcASh"><option value="">Both</option><option value="AM">Day</option><option value="PM">Night</option></select></label></div>' +
+        '<div style="margin-top:12px">' + kindsHTML("all") + '</div></div><div id="hcAll"></div></div>' +
+      "</div></div>";
     document.body.appendChild(s);
-    function close() { s.classList.remove("on"); setTimeout(function () { s.remove(); }, 60); }
+    function close() { s.remove(); document.documentElement.style.overflow = ""; }
+    document.documentElement.style.overflow = "hidden";
     s.querySelector(".hc-x").addEventListener("click", close);
-    s.addEventListener("click", function (e) { if (e.target === s) close(); });
     s.querySelector(".hc-tabs").addEventListener("click", function (e) {
       var b = e.target.closest("[data-hct]"); if (!b) return;
       s.querySelectorAll("[data-hct]").forEach(function (x) { x.classList.toggle("on", x === b); });
@@ -252,7 +279,7 @@
     prefill();
     s.querySelectorAll("#hcCas,#hcHall,#hcPma,#hcStart").forEach(function (i) { i.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); find(); } }); });
     ["hcADay", "hcASh"].forEach(function (id) { $(id).addEventListener("change", function () { paintAll(true); }); });
-    load().catch(function () {});
+    load().then(function (R) { var c = $("hcCount"); if (c && R && R.length) c.textContent = R.length.toLocaleString() + " dispatches since Dec 2024"; }).catch(function () {});
   }
   function num(id) { var v = parseFloat(String(($(id) || {}).value || "").replace(/,/g, "")); return v > 0 ? v : null; }
   async function find() {
@@ -277,10 +304,12 @@
     var top = scored.slice(0, 5).map(function (o) { return o.x.m; }), lo = Math.min.apply(null, top), hi = Math.max.apply(null, top), avg = top.reduce(function (a, b) { return a + b; }, 0) / top.length;
     var laps = scored.slice(0, 5).filter(function (o) { return o.x.c; }).length;
     var start = String(($("hcStart") || {}).value || "").toUpperCase().trim();
-    var endTxt = "";
-    if (/^[A-Z]/.test(start)) { var a = addLetters(start, lo), b = addLetters(start, hi), m = addLetters(start, avg); endTxt = "<br>From <b>" + esc(start) + "</b> that lands around <b>" + m + "</b> (range <b>" + a + "</b>–<b>" + b + "</b>)."; }
-    out.innerHTML = '<div class="hc-sum">' + (scored.length >= 5 ? "The 5 closest " : scored.length === 1 ? "The only " : "The " + scored.length + " ") + kindWords(SEL.calc) + (day ? day + " " : "") + (sh ? (sh === "AM" ? "day" : "night") + " " : "") + "dispatch" + (scored.length === 1 ? "" : "es") + " moved <b>" + lo + (hi !== lo ? "–" + hi : "") + " letters</b> (avg <b>" + (Math.round(avg * 10) / 10) + "</b>)" + (laps ? ", " + laps + " of them cycled" : "") + "." + endTxt + "</div>" +
-      scored.slice(0, 25).map(function (o, i) { return rowHTML(o.x, i, Q); }).join("") +
+    var land = "";
+    if (/^[A-Z]/.test(start)) { var a = addLetters(start, lo), b = addLetters(start, hi), m = addLetters(start, avg); land = '<div class="land">From ' + esc(start) + " it lands around <b>" + m + "</b> \u00b7 range " + a + "\u2013" + b + "</div>"; }
+    var who = (scored.length >= 5 ? "The 5 closest " : scored.length === 1 ? "The only " : "The " + scored.length + " closest ") + kindWords(SEL.calc) + (day ? day + " " : "") + (sh ? (sh === "AM" ? "day" : "night") + " " : "") + "dispatch" + (scored.length === 1 ? "" : "es");
+    out.innerHTML = '<div class="hc-sum"><div class="k1">' + esc(who) + '</div><div class="big">' + lo + (hi !== lo ? "\u2013" + hi : "") + "<small>letters</small></div>" +
+      '<div class="k2">average <b>' + (Math.round(avg * 10) / 10) + "</b>" + (laps ? " \u00b7 " + laps + " of them cycled" : "") + "</div>" + land + "</div>" +
+      '<div class="hc-sec">Closest matches</div>' + scored.slice(0, 25).map(function (o, i) { return rowHTML(o.x, i, Q); }).join("") +
       (scored.length > 25 ? '<div class="hc-note">Showing the 25 closest of ' + scored.length + " matching dispatches.</div>" : "");
   }
   var allShown = 0;
@@ -295,21 +324,25 @@
     var next = list.slice(allShown, allShown + 60); allShown += next.length;
     var html = next.map(function (x) { return rowHTML(x, null, null); }).join("");
     var more = box.querySelector(".hc-more"); if (more) more.remove();
-    if (reset) box.innerHTML = '<div class="hc-note" style="margin:0 0 4px">' + list.length + " " + kindWords(SEL.all) + "dispatches · newest first</div>" + html; else box.insertAdjacentHTML("beforeend", html);
+    if (reset) box.innerHTML = '<div class="hc-sec">' + list.length.toLocaleString() + " " + kindWords(SEL.all) + "dispatches \u00b7 newest first</div>" + html; else box.insertAdjacentHTML("beforeend", html);
     if (allShown < list.length) { var b = document.createElement("button"); b.type = "button"; b.className = "hc-more"; b.textContent = "Show more (" + (list.length - allShown) + " left)"; b.addEventListener("click", function () { paintAll(false); }); box.appendChild(b); }
   }
 
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>';
   function arm() {
-    var sc = $("scr-board"), wc = $("wireCard"), ob = $("hcBtn");
-    if (ob && !/DISPATCH HISTORY/.test(ob.textContent)) ob.innerHTML = "📜 DISPATCH HISTORY <small>find days like this one</small>";
-    if (sc && wc && !$("hcBtn")) {
-      var b = document.createElement("button"); b.type = "button"; b.id = "hcBtn";
-      b.innerHTML = "📜 DISPATCH HISTORY <small>find days like this one</small>";
-      b.addEventListener("click", open);
-      wc.parentNode.insertBefore(b, wc.nextSibling);
+    var how = $("v2How"), b = $("hcBtn");
+    if (!how || !how.parentNode) return;
+    var row = $("hcRow");
+    if (!row || how.parentNode !== row) {
+      if (row) row.remove();
+      row = document.createElement("div"); row.id = "hcRow";
+      how.parentNode.insertBefore(row, how); row.appendChild(how);
     }
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.id = "hcBtn"; b.addEventListener("click", open); }
+    if (b.parentNode !== row) row.appendChild(b);
+    if (!b.querySelector("svg")) b.innerHTML = ICON + "<b>Dispatch history</b><i>\u203a</i>";
   }
   window.shkHistoryOpen = open;
-  var k = 0; (function loop() { arm(); if (++k < 40) setTimeout(loop, 500); })();
-  setInterval(arm, 4000);
+  var k = 0; (function loop() { try { arm(); } catch (e) {} if (++k < 40) setTimeout(loop, 500); })();
+  setInterval(function () { try { arm(); } catch (e) {} }, 2000);
 })();
