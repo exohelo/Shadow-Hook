@@ -213,14 +213,34 @@
     if (!ok) { t("🎯 Marking opens when the board goes live (6:30 AM / 4:30 PM)."); return; }
     try { D.openMark(); } catch (e) { t("Couldn't open marking — try from the Hall."); }
   }
-  function barHTML() {
-    var live = false; try { live = !!(window.DP && DP.canMark && DP.canMark()); } catch (e) {}
-    return '<button type="button" data-w28="mark"' + (live ? ' class="live"' : "") + '>🎯 MARK</button><button type="button" data-w28="drops">📢 DROPS</button><button type="button" data-w28="fin">🏁 FINISHING</button>';
+  /* nov28g: the dispatch screen already IS the marking + drops panel — in it, only FINISHING; in the Hall Floor chat,
+     one button that opens the live dispatch screen, plus FINISHING */
+  /* nov28h: MARK and DROPS taken out (the dispatch screen already has marking and drops) — only FINISHES */
+  function barHTML(where) {
+    return '<button type="button" data-w28="fin">🏁 ' + (where === "dp" ? "SCHEDULED FINISHES" : "SHIPS FINISHING") + "</button>";
+  }
+  /* the chat sits above the dispatch screen (and the mark sheet sits above the dispatch), so: close the chat, open the
+     dispatch, and bring the chat back when the dispatch is closed */
+  function openDispatch() {
+    var D = window.DP; if (!D || typeof D.openRoom !== "function") { t("The dispatch isn't loaded yet."); return; }
+    var floor = false; try { var tt = $("roomTitle"); floor = !!(tt && /hall floor/i.test(tt.textContent || "") && $("roomView") && getComputedStyle($("roomView")).display !== "none"); } catch (e) {}
+    try { if (floor) { if (typeof window.closeRoom === "function") window.closeRoom(); else if (typeof window.closeRoomUI === "function") window.closeRoomUI(); } } catch (e) {}
+    setTimeout(function () {
+      try { D.openRoom(finKeys()[0][0]); } catch (e) { t("Couldn't open the dispatch — open it from the Hall."); return; }
+      if (!floor) return;
+      var dp = null, seen = false, n = 0;
+      (function watch() {
+        dp = $("dpRoom"); var on = !!(dp && dp.classList.contains("on"));
+        if (on) seen = true;
+        if (seen && !on) { try { window.openRoom && window.openRoom("The Hall Floor"); } catch (e) {} return; }
+        if (++n < 2400) setTimeout(watch, 500);
+      })();
+    }, 250);
   }
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest && e.target.closest("[data-w28]"); if (!b) return;
     e.preventDefault(); e.stopPropagation();
-    var w = b.getAttribute("data-w28"); if (w === "mark") openMark(); else if (w === "drops") openDrops(); else if (w === "fin") openFinishing();
+    var w = b.getAttribute("data-w28"); if (w === "room") openDispatch(); else if (w === "mark") openMark(); else if (w === "drops") openDrops(); else if (w === "fin") openFinishing();
   }, true);
   function armBars() {
     /* the Hall Floor chat */
@@ -228,7 +248,7 @@
     var rb = $("w28RoomBar");
     if (isFloor && rv) {
       if (!rb) { rb = document.createElement("div"); rb.className = "w28-bar"; rb.id = "w28RoomBar"; var top = rv.querySelector(".room-top"); if (top) top.parentNode.insertBefore(rb, top.nextSibling); else rv.insertBefore(rb, rv.firstChild); }
-      var h = barHTML(); if (rb.__h !== h) { rb.innerHTML = h; rb.__h = h; } rb.style.display = "";
+      var h = barHTML("floor"); if (rb.__h !== h) { rb.innerHTML = h; rb.__h = h; } rb.style.display = "";
     } else if (rb) rb.style.display = "none";
     /* not on the Wire (nov28b: they belong in the dispatch) */
     var wb = $("w28WireBar"); if (wb) wb.remove();
@@ -238,7 +258,7 @@
       var db = head.querySelector(":scope > .w28-bar");
       if (!db) { db = document.createElement("div"); db.className = "w28-bar w28-dp"; if (chart) head.insertBefore(db, chart); else head.appendChild(db); }
       else if (chart && db.nextElementSibling !== chart) head.insertBefore(db, chart);
-      var h2 = barHTML(); if (db.__h !== h2) { db.innerHTML = h2; db.__h = h2; }
+      var h2 = barHTML("dp"); if (db.__h !== h2) { db.innerHTML = h2; db.__h = h2; }
     }
     /* In Port: a FINISHING button on the card header */
     var pp = $("pmaPort"), hd = pp && pp.querySelector(".card-h");
