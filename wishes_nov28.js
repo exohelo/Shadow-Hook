@@ -29,6 +29,9 @@
     ".w28-tr button.on{background:#1f8f5f;border-color:#1f8f5f;color:#fff}" +
     "html.daylight .w28-tr button{background:#fff;color:#1c2127}html.daylight .w28-tr button.on{background:#1f8f5f;color:#fff}" +
     ".w28-note{font:500 11.5px/1.45 Inter,system-ui,sans-serif;color:var(--steel,#9aa3ad);margin:6px 0 0}" +
+    ".w28-fold{margin:0 0 12px;border-radius:10px;border:1px solid var(--line,rgba(127,127,127,.25))}.w28-fold summary{list-style:none;cursor:pointer;padding:9px 12px;font:600 13.5px/1.3 Inter,system-ui,sans-serif;color:var(--steel,#8f979e)}" +
+    ".w28-fold summary::-webkit-details-marker{display:none}.w28-fold summary:after{content:'\\203A';float:right;transition:transform .15s}.w28-fold[open] summary:after{transform:rotate(90deg)}" +
+    ".w28-fold p{margin:0;padding:0 12px 10px;font:500 13.5px/1.5 Inter,system-ui,sans-serif;color:var(--steel,#8f979e)}" +
     /* dispatch tools strip */
     ".w28-bar{display:flex;gap:6px;padding:8px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch}" +
     ".w28-bar button{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 14px;border-radius:13px;border:0;background:linear-gradient(180deg,#f4c35a,#d99a1f);color:#2a1a02;font:800 13.5px/1 'Barlow Condensed',Inter,system-ui,sans-serif;letter-spacing:.1em;cursor:pointer;white-space:nowrap;box-shadow:0 4px 0 #9a6a0e,0 8px 16px rgba(0,0,0,.25);-webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s}" +
@@ -114,7 +117,14 @@
       b.parentNode.insertBefore(row, b.nextSibling);
     }
     var h = $("njHours");
-    if (h && !$("w28HolNote")) { var n = document.createElement("div"); n.className = "w28-note"; n.id = "w28HolNote"; n.textContent = "Weekends and holidays pay ×1.5 on their own (day or night). Type extra hours only for overtime."; (h.parentNode || h).appendChild(n); }
+    /* nov29: the pay note folds away under the row, so Hours paid and Job start line up side by side */
+    if (h && !$("w28HolNote")) {
+      var row = h.closest ? h.closest(".row2") : null;
+      var n = document.createElement("details"); n.className = "w28-fold"; n.id = "w28HolNote";
+      n.innerHTML = "<summary>\u24D8 Weekends, holidays &amp; overtime</summary><p>Weekends and holidays pay \u00d71.5 on their own (day or night). Type extra hours only for overtime.</p>";
+      if (row && row.parentNode) { row.style.alignItems = "start"; row.style.marginBottom = "6px"; row.parentNode.insertBefore(n, row.nextSibling); }
+      else (h.parentNode || h).appendChild(n);
+    }
   }
   function fillTraining(name) {
     function v(id, val) { var e = $(id); if (e) { e.value = val; try { e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); } catch (x) {} } }
