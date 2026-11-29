@@ -126,7 +126,9 @@
     "html.xm-nodecor.season-xmas.xm-on .card:before,html.xm-nodecor.season-xmas.xm-on .bpost:before,html.xm-nodecor.season-xmas.xm-on .hcard:before{display:none}" +
     "html.calm #xmSnow{display:none}" +
     "@media (prefers-reduced-motion:reduce){#xmSnow{display:none}.xm-b,.xm-cl,.xm-star{animation:none!important}}" +
-    "html.at-gate .xm-lights,html.at-gate #xmHarbor,html.at-gate .xm-bank{display:none}";
+    "html.at-gate .xm-lights,html.at-gate #xmHarbor,html.at-gate .xm-bank{display:none}" +
+    /* #nov28b: no harbor photo behind the top header */
+    "#xmHarbor{display:none!important}";
 
   /* ───────── art ───────── */
   function lightsSVG(w, flip) {
