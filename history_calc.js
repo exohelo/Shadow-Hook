@@ -279,7 +279,7 @@
     var start = String(($("hcStart") || {}).value || "").toUpperCase().trim();
     var endTxt = "";
     if (/^[A-Z]/.test(start)) { var a = addLetters(start, lo), b = addLetters(start, hi), m = addLetters(start, avg); endTxt = "<br>From <b>" + esc(start) + "</b> that lands around <b>" + m + "</b> (range <b>" + a + "</b>–<b>" + b + "</b>)."; }
-    out.innerHTML = '<div class="hc-sum">The 5 closest ' + kindWords(SEL.calc) + (day ? day + " " : "") + (sh ? (sh === "AM" ? "day" : "night") + " " : "") + "dispatches moved <b>" + lo + (hi !== lo ? "–" + hi : "") + " letters</b> (avg <b>" + (Math.round(avg * 10) / 10) + "</b>)" + (laps ? ", " + laps + " of them cycled" : "") + "." + endTxt + "</div>" +
+    out.innerHTML = '<div class="hc-sum">' + (scored.length >= 5 ? "The 5 closest " : scored.length === 1 ? "The only " : "The " + scored.length + " ") + kindWords(SEL.calc) + (day ? day + " " : "") + (sh ? (sh === "AM" ? "day" : "night") + " " : "") + "dispatch" + (scored.length === 1 ? "" : "es") + " moved <b>" + lo + (hi !== lo ? "–" + hi : "") + " letters</b> (avg <b>" + (Math.round(avg * 10) / 10) + "</b>)" + (laps ? ", " + laps + " of them cycled" : "") + "." + endTxt + "</div>" +
       scored.slice(0, 25).map(function (o, i) { return rowHTML(o.x, i, Q); }).join("") +
       (scored.length > 25 ? '<div class="hc-note">Showing the 25 closest of ' + scored.length + " matching dispatches.</div>" : "");
   }
