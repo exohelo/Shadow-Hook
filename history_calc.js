@@ -234,7 +234,9 @@
       th.thin = !!(p1 && (p1.c || (p1.m || 0) >= 25)); th.p1 = p1 && p1.m; th.p2 = p2 && p2.m; th.part = !th.thin && !!(p1 && p2 && (p1.m || 0) + (p2.m || 0) >= 26); } catch (e) {}
     cur.thin = th.thin; cur.part = th.part; cur.hol = hol; cur.wet = wet; cur.p1 = th.p1; cur.p2 = th.p2;
     /* compare to normal days plus days like this one (a wet board also matches rain days, and so on) */
-    var s0 = { normal: true }; if (hol) s0.hol = true; if (wet !== false) s0.rain = true; if (th.thin) s0.thin = true; if (th.part) s0.part = true;
+    /* #nov29: preselect only the kind of board this is; Normal only when it's none of the others (it can still be tapped on) */
+    var s0 = {}; if (hol) s0.hol = true; if (wet === true) s0.rain = true; if (th.thin) s0.thin = true; if (th.part) s0.part = true;
+    if (!Object.keys(s0).length) s0.normal = true;
     cur.sel = s0;
     CUR = cur; paintInfo();
   }
