@@ -18,9 +18,12 @@
   var css = document.createElement("style"); css.id = "histCalcCSS";
   css.textContent =
     /* the button: a pill on the same row as "How sure is this call?" */
-    "#hcRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}#hcRow>#v2How{flex:0 1 auto;margin-top:0!important}" +
-    "#hcRow:has(#v2How[open])>#v2How{flex-basis:100%;order:2}" +
-    "#hcBtn{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 12px;border-radius:999px;border:0;background:#16a36b;color:#fff;font:700 14px/1 Inter,system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 2px 0 #0d6b46,0 6px 16px rgba(22,163,107,.28);-webkit-tap-highlight-color:transparent}" +
+    /* #nov29b: an even pair, two equal halves of the same height */
+    "#hcRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;margin-top:14px}" +
+    "#hcRow>#v2How{min-width:0;margin:0!important;display:flex;flex-direction:column;justify-content:center}" +
+    "#hcRow>#v2How>summary{font-size:14px;line-height:1.25}" +
+    "#hcRow:has(#v2How[open])>#v2How{grid-column:1/-1;order:2}#hcRow:has(#v2How[open])>#hcBtn{grid-column:2}" +
+    "#hcBtn{width:100%;min-width:0;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 12px;border-radius:14px;border:0;background:#16a36b;color:#fff;font:700 14px/1 Inter,system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 2px 0 #0d6b46,0 6px 16px rgba(22,163,107,.28);-webkit-tap-highlight-color:transparent}" +
     "#hcBtn svg{width:18px;height:18px;flex:none}#hcBtn b{font-weight:700}#hcBtn i{font-style:normal;font-size:18px;line-height:1;margin-left:2px;opacity:.85}" +
     "#hcBtn:active{transform:translateY(1px);box-shadow:0 1px 0 #0d6b46,0 3px 8px rgba(22,163,107,.25)}" +
     /* the page */
