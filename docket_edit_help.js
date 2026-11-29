@@ -1,18 +1,23 @@
-/* docket_edit_help.js (nov28a) — members couldn't find how to fix a docket.
+/* docket_edit_help.js (nov28b) — members couldn't find how to fix a docket.
    The only way in was press-and-hold, which opened a sheet titled "STRIKE THIS ENTRY?"
    with Edit buried in the middle. Now:
    1. every opened docket has a clear  ✎ EDIT THIS DOCKET  button,
    2. the press-and-hold sheet reads "EDIT OR DELETE?" with Edit on top,
-   3. a one-time tip above the log shows the way (dismissed with "Got it"). */
+   3. a one-time tip above the log shows the way (dismissed with "Got it").
+   nov28b: a DELETE button sits next to Edit (it opens the same are-you-sure sheet); the tip teaches
+   both, with press-and-hold as the shortcut. New tip key, so everyone sees it once more. */
 (function () {
   if (window.__dkEditHelp) return; window.__dkEditHelp = 1;
   var $ = function (id) { return document.getElementById(id); };
-  var TIP = "shk_dk_edit_tip";
+  var TIP = "shk_dk_edit_tip2";
 
   var css = document.createElement("style");
   css.textContent =
     ".dke-btn{width:100%;margin:12px 0 2px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;border:1px solid rgba(143,199,240,.5);background:rgba(143,199,240,.1);color:#a9d6f7;font:800 15px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}" +
-    ".dke-btn:active{transform:scale(.98)}" +
+    ".dke-btn:active,.dke-del:active{transform:scale(.98)}" +
+    ".dke-acts{display:flex;gap:8px;margin:12px 0 2px}.dke-acts .dke-btn{flex:1;margin:0}" +
+    ".dke-del{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 14px;border-radius:12px;border:1px solid rgba(224,73,46,.55);background:rgba(224,73,46,.08);color:#ff8a70;font:800 15px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}" +
+    "html.daylight .dke-del{background:#fff1ee;border-color:#e3a596;color:#a3321c}" +
     ".dke-tip{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:12px 12px 12px 14px;border-radius:14px;border:1px solid rgba(143,199,240,.45);background:linear-gradient(180deg,rgba(143,199,240,.12),rgba(143,199,240,.05));color:var(--bone,#e9e2d4);font:500 14px/1.45 Inter,system-ui,sans-serif}" +
     ".dke-tip .i{flex:none;font-size:20px;line-height:1.2}" +
     ".dke-tip b{color:#a9d6f7}" +
@@ -35,12 +40,13 @@
       var d = r.nextElementSibling;
       if (!d || !d.classList.contains("detail") || !d.classList.contains("on")) return;
       var box = d.querySelector(".jx") || d;
-      var have = box.querySelector(".dke-btn");
+      var have = box.querySelector(".dke-acts");
       if (have && have.dataset.id === r.dataset.id) return;
       if (have) have.remove();
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "dke-btn"; b.dataset.id = r.dataset.id;
-      b.innerHTML = "✎ Edit this docket";
+      var b = document.createElement("div");
+      b.className = "dke-acts"; b.dataset.id = r.dataset.id;
+      b.innerHTML = '<button type="button" class="dke-btn" data-id="' + r.dataset.id + '">✎ Edit this docket</button>' +
+        '<button type="button" class="dke-del" data-id="' + r.dataset.id + '">🗑 Delete</button>';
       var after = box.querySelector(".otl") || box.querySelector(".jx-pay");
       if (after && after.parentNode === box) box.insertBefore(b, after.nextSibling); else box.appendChild(b);
     });
@@ -49,6 +55,13 @@
     var t = e.target; if (!t || !t.closest) return;
     var b = t.closest(".dke-btn");
     if (b) { e.preventDefault(); e.stopPropagation(); edit(b.dataset.id); try { localStorage.setItem(TIP, "1"); } catch (x) {} paintTip(); return; }
+    var x = t.closest(".dke-del");
+    if (x) {
+      e.preventDefault(); e.stopPropagation();
+      var row = document.querySelector('#docketList .jobrow[data-id="' + x.dataset.id + '"]');
+      try { if (typeof window.openStrike === "function" && row) window.openStrike(row.dataset.id, row.dataset.name, row.dataset.date); } catch (er) {}
+      try { localStorage.setItem(TIP, "1"); } catch (y) {} paintTip(); return;
+    }
     if (t.closest("#docketList .jobrow")) setTimeout(arm, 0);
   }, true);
 
@@ -75,7 +88,7 @@
     if (tip && tip.nextSibling === list) return;
     if (!tip) {
       tip = document.createElement("div"); tip.id = "dkeTip"; tip.className = "dke-tip";
-      tip.innerHTML = '<span class="i">✎</span><span class="t">Something wrong on a docket? <b>Tap the docket</b> to open it, then tap <b>EDIT THIS DOCKET</b>. Fix it and tap <b>Update this entry</b>.</span><button type="button">GOT IT</button>';
+      tip.innerHTML = '<span class="i">✎</span><span class="t"><b>Tap a docket</b> to open it. Tap <b>✎ EDIT</b> to fix it, or <b>🗑 DELETE</b> to take it out of your log. Shortcut: <b>press and hold</b> any docket.</span><button type="button">GOT IT</button>';
       tip.querySelector("button").addEventListener("click", function () { try { localStorage.setItem(TIP, "1"); } catch (x) {} tip.remove(); });
     }
     list.parentNode.insertBefore(tip, list);
