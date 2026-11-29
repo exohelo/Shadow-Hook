@@ -39,6 +39,8 @@
     /* finishing list */
     ".w28-sec{margin:12px 0 6px;font:800 12px/1 'Barlow Condensed',Inter,sans-serif;letter-spacing:.14em;color:var(--steel,#9aa3ad);text-transform:uppercase}" +
     ".w28-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line,rgba(255,255,255,.1));font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--bone,#fff)}" +
+    ".w28-det{margin-top:6px;font:500 12.5px/1.5 Inter,system-ui,sans-serif;color:var(--steel,#9aa3ad)}.w28-det i{font-style:normal;opacity:.8}" +
+    ".w28-gate{display:inline-block;margin-top:6px;padding:6px 10px;border-radius:999px;border:1px solid rgba(31,157,100,.5);color:#1f9d64;font:700 12px/1 Inter,sans-serif;text-decoration:none}" +
     ".w28-row>span{flex:1;min-width:0}.w28-row small{display:block;font-weight:500;font-size:12px;color:var(--steel,#9aa3ad)}.w28-row em{flex:none;max-width:42%;text-align:right;font-style:normal;font-weight:800;color:#1f9d64;line-height:1.35}" +
     "html.daylight .w28-row{color:#1c2127}" +
     ".w28-pin{margin-left:auto;padding:6px 10px;border-radius:999px;border:1px solid rgba(242,193,78,.5);background:none;color:var(--copper-hi,#f2c14e);font:800 11.5px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer}" +
@@ -130,20 +132,70 @@
     if (m < 20 * 60) return [[keyFor(n, "PM"), "on deck"], [keyFor(n, "AM"), "being worked"]];
     return [[keyFor(tm, "AM"), "on deck"], [keyFor(n, "PM"), "being worked"]];
   }
+  var SPECS = {}, STATS = null;
+  function norm(t) { return String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function gateFor(co) {
+    try { var C = String(co || "").toUpperCase(), m = (typeof TERMINALS !== "undefined" ? TERMINALS : []).filter(function (t) { return String(t.operator || "").toUpperCase() === C || String(t.aka || "").toUpperCase().split(/[\s\/]+/).indexOf(C) > -1; });
+      if (m.length !== 1 || !m[0].gates || !m[0].gates.length) return null;
+      var g = m[0].gates.filter(function (x) { return /shipside/i.test(x.gate); })[0] || m[0].gates[0];
+      return { url: "https://www.google.com/maps/dir/?api=1&destination=" + g.lat + "," + g.lng, label: m[0].berths + " · " + g.gate };
+    } catch (e) { return null; }
+  }
+  function sizeLine(r) {
+    var sp = SPECS[norm(r.v)];
+    if (sp) {
+      var bits = []; if (sp.loa_m) bits.push(Math.round(sp.loa_m) + " m (" + Math.round(sp.loa_m * 3.281).toLocaleString() + " ft)");
+      if (sp.teu) bits.push(Number(sp.teu).toLocaleString() + " TEU"); if (sp.ceu) bits.push(Number(sp.ceu).toLocaleString() + " cars");
+      if (sp.built) bits.push("built " + sp.built);
+      return "📏 " + bits.join(" · ");
+    }
+    var w = +r.w || 0, g = +r.g || 0, sz = w >= 60 || g >= 6 ? "big job" : w >= 20 || g >= 4 ? "medium job" : "small job";
+    return "📏 est. " + sz + " <i>(" + g + " gang" + (g === 1 ? "" : "s") + " this shift, " + w + " gang-shifts so far)</i>";
+  }
+  function portLine(r) {
+    var a = String(r.a || ""); if (!/^\d{4}-\d{2}-\d{2}/.test(a)) return "";
+    var d = new Date(a.slice(0, 10) + "T12:00"), now = laNow(), days = Math.max(0, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12) - d) / 864e5));
+    var D = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()];
+    return "🗓 In port since " + D + " " + (d.getMonth() + 1) + "/" + d.getDate() + " · " + (days === 0 ? "arrived today" : days + " day" + (days === 1 ? "" : "s")) + (r.w ? " · " + r.w + " gang-shifts worked" : "");
+  }
+  function otLine(r) {
+    if (!STATS) return "";
+    var sh = STATS.ship && STATS.ship[norm(r.v)], co = STATS.co && STATS.co[String(r.c || "").toUpperCase()];
+    function say(o, who) { if (!o || !o.n) return ""; var t = "⏱ " + who + ": " + o.late + " of " + o.n + " finish shift" + (o.n === 1 ? "" : "s") + " members logged went to overtime" + (o.ot ? " (avg +" + o.ot + " hr)" : "");
+      if (o.early) t += " · " + o.early + " went home early"; return t; }
+    if (sh && sh.n >= 3) return say(sh, "This ship");
+    return co && co.n >= 3 ? say(co, "Finishes at " + r.c) : "⏱ Not enough finish reports yet to call overtime";
+  }
   function openFinishing() {
-    var A = window.PMA_API, out = [];
-    finKeys().forEach(function (kk) {
-      var k = kk[0], sh = null; try { sh = A && A.get && A.get(k); } catch (e) {}
-      out.push('<div class="w28-sec">' + esc(label(k)) + " · " + kk[1] + "</div>");
-      if (!sh || !sh.ships) { out.push('<div class="w28-row"><span>No PMA sheet for this shift yet</span></div>'); return; }
-      var fin = sh.ships.filter(function (r) { return /finishing|st\/fin/i.test(r.s || ""); });
-      if (!fin.length) { out.push('<div class="w28-row"><span>No ships scheduled to finish</span></div>'); return; }
-      fin.sort(function (a, b) { return String(a.v).localeCompare(String(b.v)); }).forEach(function (r) {
-        var st = /st\/fin/i.test(r.s) ? "start & finish" : "finishing";
-        out.push('<div class="w28-row"><span>' + esc(r.v) + "<small>" + esc(r.c) + " · " + esc(r.t || "") + "</small></span><em>" + st + (r.g ? "<br>" + r.g + " gang" + (r.g === 1 ? "" : "s") : "") + "</em></div>");
+    var A = window.PMA_API, all = [];
+    finKeys().forEach(function (kk) { var sh = null; try { sh = A && A.get && A.get(kk[0]); } catch (e) {} kk.push(sh && sh.ships ? sh.ships.filter(function (r) { return /finishing|st\/fin/i.test(r.s || ""); }) : null); if (kk[2]) all = all.concat(kk[2]); });
+    function paint() {
+      var out = [];
+      finKeys.last.forEach(function (kk) {
+        out.push('<div class="w28-sec">' + esc(label(kk[0])) + " · " + kk[1] + "</div>");
+        if (!kk[2]) { out.push('<div class="w28-row"><span>No PMA sheet for this shift yet</span></div>'); return; }
+        if (!kk[2].length) { out.push('<div class="w28-row"><span>No ships scheduled to finish</span></div>'); return; }
+        kk[2].slice().sort(function (a, b) { return String(a.v).localeCompare(String(b.v)); }).forEach(function (r) {
+          var st = /st\/fin/i.test(r.s) ? "start & finish" : "finishing", g = gateFor(r.c);
+          out.push('<div class="w28-row w28-ship"><span>' + esc(r.v) + "<small>" + esc(r.c) + " · " + esc(r.t || "") + "</small>" +
+            '<div class="w28-det">' + [sizeLine(r), portLine(r), otLine(r)].filter(Boolean).map(function (x) { return "<div>" + x + "</div>"; }).join("") +
+            (g ? '<a class="w28-gate" href="' + g.url + '" target="_blank" rel="noopener">📍 Gate · ' + esc(g.label) + " ›</a>" : "") + "</div></span>" +
+            "<em>" + st + (r.g ? "<br>" + r.g + " gang" + (r.g === 1 ? "" : "s") : "") + "</em></div>");
+        });
       });
-    });
-    sheet("w28Fin", "🏁 SCHEDULED FINISHES", '<div class="w28-note" style="margin:0 0 4px">Ships the PMA sheet has finishing on the board on deck and on the shift being worked. They stay here after dispatch starts.</div>' + out.join(""));
+      var b = $("w28Fin") && $("w28Fin").querySelector(".w28-body .w28-list"); if (b) b.innerHTML = out.join("");
+    }
+    finKeys.last = finKeys();
+    finKeys.last.forEach(function (kk, i) { kk[2] = null; });
+    (function () { var A2 = window.PMA_API; finKeys.last.forEach(function (kk) { var sh = null; try { sh = A2 && A2.get && A2.get(kk[0]); } catch (e) {} kk[2] = sh && sh.ships ? sh.ships.filter(function (r) { return /finishing|st\/fin/i.test(r.s || ""); }) : null; }); })();
+    sheet("w28Fin", "🏁 SCHEDULED FINISHES", '<div class="w28-note" style="margin:0 0 4px">Ships the PMA sheet has finishing on the board on deck and on the shift being worked. Overtime history comes from finish shifts members logged; ship size from public vessel records when we have the ship, otherwise an estimate from its gangs.</div><div class="w28-list"></div>');
+    paint();
+    var names = all.map(function (r) { return r.v; }), cos = all.map(function (r) { return r.c; });
+    if (!names.length || !window.SB) return;
+    Promise.all([
+      window.SB.from("ship_specs").select("name_norm,loa_m,teu,ceu,built").in("name_norm", names.map(norm)).then(function (q) { (q.data || []).forEach(function (x) { SPECS[x.name_norm] = x; }); }, function () {}),
+      window.SB.rpc("ship_finish_stats", { p_ships: names, p_cos: cos }).then(function (q) { if (q && !q.error) STATS = q.data; }, function () {})
+    ]).then(paint);
   }
   function openDrops() {
     var card = $("dropCard"); if (!card) { t("The Drop Log isn't loaded yet."); return; }
