@@ -122,7 +122,7 @@
       var row = h.closest ? h.closest(".row2") : null;
       var n = document.createElement("details"); n.className = "w28-fold"; n.id = "w28HolNote";
       n.innerHTML = "<summary>\u24D8 Weekends, holidays &amp; overtime</summary><p>Weekends and holidays pay \u00d71.5 on their own (day or night). Type extra hours only for overtime.</p>";
-      if (row && row.parentNode) { row.style.alignItems = "start"; row.style.marginBottom = "6px"; row.parentNode.insertBefore(n, row.nextSibling); }
+      if (row && row.parentNode) { row.style.alignItems = "end"; row.style.marginBottom = "6px"; row.parentNode.insertBefore(n, row.nextSibling); }
       else (h.parentNode || h).appendChild(n);
     }
   }
