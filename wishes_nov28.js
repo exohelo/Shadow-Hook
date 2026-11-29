@@ -51,14 +51,29 @@
   /* ---------- 1) pay tier by the job's date ---------- */
   (function () {
     var orig = window.casualBaseRate; if (typeof orig !== "function" || orig.__w28) return;
-    var cache = { at: 0, total: 0 };
+    var cache = { at: 0, total: 0 }, since = { at: 0, dates: [], suf: [] };
     function totalNow() { var n = Date.now(); if (n - cache.at > 1500) { cache.at = n; try { cache.total = totalHoursOnBook(); } catch (e) { cache.total = 0; } } return cache.total; }
+    /* nov28i: hours logged after a date, from one sorted pass (was a full scan of every docket for every job) */
+    function buildSince() {
+      var byDay = {};
+      try { DOCKETS.forEach(function (j) { var d = j && typeof j.date === "string" ? j.date : ""; if (d) byDay[d] = (byDay[d] || 0) + (jobHours(j) || 0); }); } catch (e) {}
+      var ds = Object.keys(byDay).sort(), suf = new Array(ds.length + 1); suf[ds.length] = 0;
+      for (var i = ds.length - 1; i >= 0; i--) suf[i] = suf[i + 1] + Math.min(24, byDay[ds[i]]);
+      since.dates = ds; since.suf = suf; since.at = Date.now();
+    }
+    function hoursAfter(cutoff) {
+      if (Date.now() - since.at > 1500) buildSince();
+      var a = since.dates, lo = 0, hi = a.length;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (a[mid] > cutoff) hi = mid; else lo = mid + 1; }
+      return since.suf[lo];
+    }
+    try { var sv = window.saveDK; if (typeof sv === "function" && !sv.__w28) { var ws = function () { since.at = 0; cache.at = 0; return sv.apply(this, arguments); }; ws.__w28 = 1; window.saveDK = ws; } } catch (e) {}
     function dayBefore(iso) { var d = new Date(iso + "T12:00"); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
     var w = function (dateStr, expHrs) {
       try {
         var ds = String(dateStr || "").slice(0, 10), tot = totalNow();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(ds) && ds < today() && Math.abs((+expHrs || 0) - tot) < 0.01 && typeof sealedHoursSince === "function") {
-          expHrs = Math.max(0, tot - sealedHoursSince(dayBefore(ds)));
+        if (/^\d{4}-\d{2}-\d{2}$/.test(ds) && ds < today() && Math.abs((+expHrs || 0) - tot) < 0.01) {
+          expHrs = Math.max(0, tot - hoursAfter(dayBefore(ds)));
         }
       } catch (e) {}
       return orig.call(this, dateStr, expHrs);
@@ -269,9 +284,7 @@
   function tick() { try { armForm(); } catch (e) {} try { armBars(); } catch (e) {} try { bdayHide(); } catch (e) {} }
   var n = 0; (function loop() { tick(); if (++n < 40) setTimeout(loop, 500); })();
   setInterval(tick, 2500);
-  /* the Dispatch Post redraws itself often: put the buttons back right away */
-  (function watchRoom() {
-    var room = $("dpRoom"); if (!room) { setTimeout(watchRoom, 1000); return; }
-    var p = 0; new MutationObserver(function () { if (p) return; p = setTimeout(function () { p = 0; try { armBars(); } catch (e) {} }, 40); }).observe(room, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-  })();
+  /* nov28i: no MutationObserver on the dispatch screen (it could ping-pong with the dispatch's own redraws and
+     lock the app); a light timer puts the Finishes button back while the dispatch is open */
+  setInterval(function () { try { var r = $("dpRoom"); if (r && r.classList.contains("on") && !r.querySelector(".w28-dp")) armBars(); } catch (e) {} }, 1200);
 })();
