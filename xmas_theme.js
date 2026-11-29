@@ -128,7 +128,9 @@
     "@media (prefers-reduced-motion:reduce){#xmSnow{display:none}.xm-b,.xm-cl,.xm-star{animation:none!important}}" +
     "html.at-gate .xm-lights,html.at-gate #xmHarbor,html.at-gate .xm-bank{display:none}" +
     /* #nov28b: no harbor photo behind the top header */
-    "#xmHarbor{display:none!important}";
+    "#xmHarbor{display:none!important}" +
+    /* #nov28c: the pinned slip photo stays above the snow cap of the form card when you scroll */
+    "#njPhotoWrap{z-index:6!important}";
 
   /* ───────── art ───────── */
   function lightsSVG(w, flip) {
