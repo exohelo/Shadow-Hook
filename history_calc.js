@@ -225,8 +225,7 @@
     var cur = null; try { cur = await current(); } catch (e) {}
     if (!cur || !$("hcSheet")) return;
     function put(id, v) { var e = $(id); if (e && v != null && !e.dataset.touched) e.value = v; }
-    put("hcCas", cur.cas); put("hcHall", cur.hall); put("hcPma", cur.pma); put("hcStart", cur.start);
-    var d = $("hcDay"), sh = $("hcSh"); if (d && !d.dataset.touched && cur.day) d.value = cur.day; if (sh && !sh.dataset.touched && cur.sh) sh.value = cur.sh;
+    /* #nov29: the form starts blank; "Use these numbers" fills it from this card */
     /* the board coming up isn't a holiday / isn't wet: compare it only to days that weren't either */
     var dIso = String(cur.k).slice(0, 10), hol = holidayName(dIso), wet = null;
     try { wet = await rainAhead(dIso, cur.sh); } catch (e) {}
@@ -235,10 +234,8 @@
       th.thin = !!(p1 && (p1.c || (p1.m || 0) >= 25)); th.p1 = p1 && p1.m; th.p2 = p2 && p2.m; th.part = !th.thin && !!(p1 && p2 && (p1.m || 0) + (p2.m || 0) >= 26); } catch (e) {}
     cur.thin = th.thin; cur.part = th.part; cur.hol = hol; cur.wet = wet; cur.p1 = th.p1; cur.p2 = th.p2;
     /* compare to normal days plus days like this one (a wet board also matches rain days, and so on) */
-    if (!SEL.touched) {
-      var s0 = { normal: true }; if (hol) s0.hol = true; if (wet !== false) s0.rain = true; if (th.thin) s0.thin = true; if (th.part) s0.part = true;
-      SEL.calc = s0; paintKinds("calc");
-    }
+    var s0 = { normal: true }; if (hol) s0.hol = true; if (wet !== false) s0.rain = true; if (th.thin) s0.thin = true; if (th.part) s0.part = true;
+    cur.sel = s0;
     CUR = cur; paintInfo();
   }
   /* #nov29: the board coming up, as a fixed card: it never changes when the inputs do, so it's always there to compare */
@@ -260,7 +257,9 @@
       '<button type="button" class="hi-use" id="hcUse">\u21BA Use these numbers</button>';
     $("hcUse").addEventListener("click", function () {
       [["hcCas", cur.cas], ["hcHall", cur.hall], ["hcPma", cur.pma], ["hcStart", cur.start], ["hcDay", cur.day], ["hcSh", cur.sh]].forEach(function (p) { var e = $(p[0]); if (e) { e.value = p[1] == null ? "" : p[1]; delete e.dataset.touched; } });
+      if (cur.sel) { SEL.calc = {}; Object.keys(cur.sel).forEach(function (k) { SEL.calc[k] = true; }); SEL.touched = true; paintKinds("calc"); }
       find();
+      try { var o = $("hcOut"); o && o.scrollIntoView && setTimeout(function () { o.scrollIntoView({ behavior: "smooth", block: "start" }); }, 120); } catch (e) {}
     });
   }
 
@@ -274,13 +273,13 @@
       '<div class="hc-body"><div class="hc-in">' +
       '<div data-hcp="calc">' +
         '<div class="hc-info" id="hcInfo"><div class="hc-note">Loading the board coming up\u2026</div></div>' +
-        '<div class="hc-card"><span class="hc-lab">Try a board</span><div class="hc-g"><label class="hc-f"><span>Day</span><select id="hcDay"><option value="">Any day</option>' + DOWS.map(function (d) { return '<option' + (d === u.day ? " selected" : "") + ">" + d + "</option>"; }).join("") + '</select></label>' +
-        '<label class="hc-f"><span>Shift</span><select id="hcSh"><option value="AM"' + (u.sh === "AM" ? " selected" : "") + '>Day</option><option value="PM"' + (u.sh === "PM" ? " selected" : "") + '>Night</option><option value="">Both</option></select></label></div>' +
+        '<div class="hc-card"><span class="hc-lab">Try a board</span><div class="hc-g"><label class="hc-f"><span>Day</span><select id="hcDay"><option value="" selected>Any day</option>' + DOWS.map(function (d) { return "<option>" + d + "</option>"; }).join("") + '</select></label>' +
+        '<label class="hc-f"><span>Shift</span><select id="hcSh"><option value="" selected>Both</option><option value="AM">Day</option><option value="PM">Night</option></select></label></div>' +
         "</div>" +
         '<div class="hc-card"><span class="hc-lab">The numbers</span><div class="hc-g hc-g3"><label class="hc-f"><span>Casual jobs</span><input id="hcCas" type="number" inputmode="numeric" placeholder="970"></label>' +
         '<label class="hc-f"><span>Hall</span><input id="hcHall" type="number" inputmode="numeric" placeholder="1200"></label>' +
         '<label class="hc-f"><span>PMA total</span><input id="hcPma" type="number" inputmode="numeric" placeholder="2402"></label></div>' +
-        '<div class="hc-g" style="margin-top:10px"><label class="hc-f"><span>Board starts on <small>(optional)</small></span><input id="hcStart" placeholder="Q4933" value="' + esc(u.start || "") + '" autocapitalize="characters"></label><div></div></div></div>' +
+        '<div class="hc-g" style="margin-top:10px"><label class="hc-f"><span>Board starts on <small>(optional)</small></span><input id="hcStart" placeholder="Q4933" autocapitalize="characters"></label><div></div></div></div>' +
         '<div class="hc-card"><span class="hc-lab">Kind of day</span>' + kindsHTML("calc") + "</div>" +
         '<button type="button" class="hc-go" id="hcGo">Find similar dispatches</button><div id="hcOut"></div>' +
         '<details class="hc-fold"><summary>\u24D8 How the matching works</summary><p>Type any of the three numbers \u2014 the more you fill in, the better the match. Casual and Hall are the ILWU sheet\u2019s casual jobs and its total; PMA total is the PMA sheet. Older days may not have a hall total; they are matched on the other numbers.</p><p>Thin letters: the last board went all the way around (25 or 26 letters). Partly thin: the last two boards together covered all 26 letters.</p></details>' +
