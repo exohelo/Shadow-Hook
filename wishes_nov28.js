@@ -121,8 +121,14 @@
     if (h && !$("w28HolNote")) {
       var row = h.closest ? h.closest(".row2") : null;
       var n = document.createElement("details"); n.className = "w28-fold"; n.id = "w28HolNote";
-      n.innerHTML = "<summary>\u24D8 Weekends, holidays &amp; overtime</summary><p>Weekends and holidays pay \u00d71.5 on their own (day or night). Type extra hours only for overtime.</p>";
-      if (row && row.parentNode) { row.style.alignItems = "end"; row.style.marginBottom = "6px"; row.parentNode.insertBefore(n, row.nextSibling); }
+      n.innerHTML = "<summary>\u24D8 Weekends, holidays &amp; overtime</summary><p>Weekends and holidays pay \u00d71.5 on their own (day or night). Type extra hours only for overtime.</p><p>Job start fills itself in for flex and hoot jobs.</p>";
+      if (row && row.parentNode) {
+        /* nov29c: one-line labels, boxes pinned to the top of each column, so both sides sit level */
+        var sm = row.querySelector(".lbl small"); if (sm) sm.style.display = "none";
+        row.style.alignItems = "start"; row.style.marginBottom = "6px";
+        row.querySelectorAll(":scope > div").forEach(function (c) { c.style.alignSelf = "start"; });
+        row.parentNode.insertBefore(n, row.nextSibling);
+      }
       else (h.parentNode || h).appendChild(n);
     }
   }
