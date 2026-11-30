@@ -366,7 +366,7 @@
       { transform: "translate(-20vw,-10px) rotate(3deg)", opacity: 0 }
     ], { duration: 34000, easing: "linear" });
   }
-  function santaLoop() { clearTimeout(santaT); santaT = setTimeout(function () { if (ON) { santa(); santaLoop(); } }, (window.SHK_XMAS_TEST ? 45 : 100) * 1000 + Math.random() * 40000); setTimeout(function () { if (ON) santa(); }, 6000); santaLoop = function () { clearTimeout(santaT); santaT = setTimeout(function () { if (ON) { santa(); santaLoop(); } }, (window.SHK_XMAS_TEST ? 45 : 100) * 1000 + Math.random() * 40000); }; }
+  function santaLoop() { clearTimeout(santaT); santaT = setTimeout(function () { if (ON) { santa(); santaLoop(); } }, (window.SHK_XMAS_TEST ? 45 : 55) * 1000 + Math.random() * 10000); setTimeout(function () { if (ON) santa(); }, 6000); santaLoop = function () { clearTimeout(santaT); santaT = setTimeout(function () { if (ON) { santa(); santaLoop(); } }, (window.SHK_XMAS_TEST ? 45 : 55) * 1000 + Math.random() * 10000); }; }
   // the hills art comes on a black sky: turn the black clear (by brightness) so the snow sits solid over the town,
   // then fade its foot into the menu's white
   var hillsURL = {};

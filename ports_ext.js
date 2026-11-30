@@ -1039,7 +1039,7 @@
       garland: "https://cdn.midjourney.com/37d5ab41-9c3d-4eb4-ac25-d09b774b6c85/0_0.png",
       camframe: "https://cdn.midjourney.com/4b3b3e64-1840-43ae-97df-d591b21ce1cd/0_1.png"
     };
-    var sc = document.createElement("script"); sc.id = "xmThemeJS"; sc.src = "xmas_theme.js?v=nov29a"; sc.defer = true;
+    var sc = document.createElement("script"); sc.id = "xmThemeJS"; sc.src = "xmas_theme.js?v=nov29b"; sc.defer = true;
     (document.head || document.documentElement).appendChild(sc);
   }
   if (H.classList.contains("season-xmas")) { load(); return; }
@@ -1581,4 +1581,27 @@
     return true;
   }
   var n = 0, t = setInterval(function () { if (mount() || ++n > 40) clearInterval(t); }, 1500);
+})();
+
+/* #xmaspin(nov29) — the season is picked in index.html's <head> before this file loads, from the dates there (which still say
+   November) or a saved switch. On a slow or no connection the start-up screen showed Thanksgiving. During Christmas (Nov 27 to
+   Dec 29) the phone now remembers "xmas" as its saved switch, so the next start-up opens in Christmas straight away. Only when the
+   live switch is "auto"; a Keymaster preview passes straight through. After Dec 29 it goes back to "auto". */
+(function () {
+  function inXmas() { var n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate(); return md >= 1127 && md <= 1229; }
+  function pin() {
+    try {
+      var f = window._seasonFlag || "auto", k = "shadowhook_season_km", cur = localStorage.getItem(k);
+      if ((f === "auto" || f === "xmas") && inXmas()) { if (cur !== "xmas" && (cur == null || cur === "auto" || cur === "xmas")) localStorage.setItem(k, "xmas"); }
+      else if (!inXmas() && cur === "xmas" && f !== "xmas") localStorage.setItem(k, "auto");
+      else if (!inXmas() && cur === "xmas" && f === "xmas" && !window.__xmPinSeen) { window._seasonFlag = "auto"; localStorage.setItem(k, "auto"); try { window.applySeason && window.applySeason(); } catch (e) {} }
+    } catch (e) {}
+  }
+  function wrap() {
+    var o = window.setSeasonFlag; if (typeof o !== "function" || o.__xmPin) return !!o;
+    var w = function (v) { var r = o.apply(this, arguments); if (v != null && v !== "" && v !== "auto") window.__xmPinSeen = true; pin(); return r; };
+    w.__xmPin = true; window.setSeasonFlag = w; return true;
+  }
+  if (!wrap()) { var t = setInterval(function () { if (wrap()) { clearInterval(t); pin(); } }, 500); setTimeout(function () { clearInterval(t); }, 30000); }
+  pin(); setInterval(pin, 60000);
 })();
