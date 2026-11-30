@@ -1,8 +1,9 @@
-/* xmas_music.js (nov29f, rebuilt) — Christmas music, button-only.
+/* xmas_music.js (nov29g, rebuilt) — Christmas music, button-only.
    Why rebuilt: the first version tried to start a hidden YouTube player from any tap on the page. Inside the phone app,
    iPhones don't allow that, and other sounds in the app kept pausing it (play, mute, play, mute).
    How it works now:
-   - Nothing plays until you tap the 🎄 button (bottom right, above the bottom bar). It never starts on its own.
+   - nov29g: it starts on your first touch anywhere (see auto() below); the 🔊 button turns it off and that is remembered.
+     The 🎄 button (bottom right, above the bottom bar) always starts it.
    - While the music is stopped, the YouTube player sits invisibly right on top of that button, so your tap lands on YouTube
      itself. Phones always allow that, so it starts with sound.
    - While it plays, the button is ours again: tap it to stop. Leaving the app stops it too.
@@ -14,6 +15,18 @@
   if (window.__xmMusic) return; window.__xmMusic = 1;
   var VID = "pZwrUOSuLRw", DUR = 11068, VOL = 45, TAIL = 120;
   var yt = null, ready = false, fail = false, on = false, btn = null, box = null, reported = false, starting = false, startT = null, onAt = 0;
+  /* nov29g: starts by itself on your first touch anywhere. Tapping the speaker turns it off and that is remembered
+     (shadowhook_xmmusic = "off") until you tap the tree again. cover = the player is spread invisibly over the whole
+     screen so the very next touch lands on it (used only when the phone refused the normal start). */
+  var KEY = "shadowhook_xmmusic", cover = false, tries = [], autoT = null;
+  var covers = 0, coverT = null;
+  function setCover(v) {
+    clearTimeout(coverT);
+    if (v) { if (covers >= 2) return; covers++; cover = true; coverT = setTimeout(function () { cover = false; paint(); }, 12000); } // safety: never sits over the app for long
+    else cover = false;
+  }
+  function prefOff() { try { return localStorage.getItem(KEY) === "off"; } catch (e) { return false; } }
+  function setPref(off) { try { off ? localStorage.setItem(KEY, "off") : localStorage.removeItem(KEY); } catch (e) {} }
 
   function season() { return document.documentElement.classList.contains("season-xmas"); }
   function decorOff() { try { return localStorage.getItem("shadowhook_decor") === "off"; } catch (e) { return false; } }
@@ -48,6 +61,7 @@
     "#xmMusicBtn.on{opacity:1;animation:xmMusicPulse 3s ease-in-out infinite}" +
     "@keyframes xmMusicPulse{0%,100%{box-shadow:0 4px 14px #0000008c,0 0 10px rgba(255,200,120,.3)}50%{box-shadow:0 4px 14px #0000008c,0 0 20px rgba(255,200,120,.75)}}" +
     "#xmYtBox{position:fixed;overflow:hidden;border-radius:50%;z-index:46;opacity:.011}" +
+    "#xmYtBox.cover{border-radius:0;z-index:9990}" +
     "#xmYtBox.away{left:-400px!important;top:0!important;pointer-events:none!important;z-index:-1!important}" +
     "html.so-open #xmMusicBtn,html.so-open #xmYtBox,html.dp-open #xmMusicBtn,html.dp-open #xmYtBox{display:none!important}";
   (document.head || document.documentElement).appendChild(css);
@@ -56,6 +70,14 @@
     if (!box || !btn) return;
     var show = season() && !decorOff() && !fail && btn.style.display !== "none";
     if (on || starting || !show) { box.classList.add("away"); return; }
+    var f0 = document.getElementById("xmYtHost");
+    if (cover && !prefOff()) {
+      box.classList.remove("away"); box.classList.add("cover");
+      box.style.left = "0px"; box.style.top = "0px"; box.style.width = "100vw"; box.style.height = "100vh";
+      if (f0) { f0.style.position = "absolute"; f0.style.left = "0"; f0.style.top = "0"; f0.style.width = "100%"; f0.style.height = "100%"; f0.style.border = "0"; }
+      return;
+    }
+    box.classList.remove("cover"); if (f0) { f0.style.width = "200px"; f0.style.height = "200px"; }
     var r = btn.getBoundingClientRect();
     if (!r.width) { box.classList.add("away"); return; }
     box.classList.remove("away");
@@ -72,7 +94,7 @@
       btn = document.createElement("button"); btn.id = "xmMusicBtn"; btn.type = "button"; btn.setAttribute("aria-label", "Christmas music");
       document.body.appendChild(btn);
       // only reached while the music plays (otherwise the YouTube player is on top of the button and gets the tap)
-      btn.addEventListener("click", function (e) { e.stopPropagation(); if (starting || Date.now() - onAt < 1500) return; stop(); }); // nov29f: an impatient second tap while it loads does nothing
+      btn.addEventListener("click", function (e) { e.stopPropagation(); if (starting || Date.now() - onAt < 1500) return; setPref(true); setCover(false); stop(); try { window.toast && toast("🔇 Christmas music off · tap the tree to bring it back"); } catch (x) {} }); // nov29f: an impatient second tap while it loads does nothing
     }
     btn.style.display = show ? "" : "none";
     btn.textContent = on ? "🔊" : starting ? "⏳" : "🎄";
@@ -95,12 +117,12 @@
           onReady: function () { ready = true; try { yt.setVolume(VOL); yt.unMute(); } catch (e) {} paint(); },
           onStateChange: function (ev) {
             if (ev.data === 3 && !on) { // nov29f: loading after the tap: show an hourglass and take the player off the button
-              starting = true; clearTimeout(startT); startT = setTimeout(function () { starting = false; paint(); }, 8000);
+              starting = true; clearTimeout(startT); startT = setTimeout(function () { starting = false; if (!on && !prefOff() && tries.length) setCover(true); paint(); }, 8000);
             }
             if (ev.data === 1) {
               starting = false; clearTimeout(startT);
               if (!season() || decorOff() || document.hidden) { try { yt.pauseVideo(); } catch (e) {} return; }
-              if (!on) onAt = Date.now(); on = true; try { yt.unMute(); yt.setVolume(VOL); } catch (e) {}
+              if (!on) onAt = Date.now(); on = true; setCover(false); setPref(false); try { yt.unMute(); yt.setVolume(VOL); } catch (e) {}
             } else if (ev.data === 0) {
               try { yt.seekTo(rand(yt.getDuration()), true); yt.playVideo(); } catch (e) {} return;
             } else if (ev.data === 2) {
@@ -124,13 +146,29 @@
   window.addEventListener("blur", function () {
     try {
       if (on || !ready || document.activeElement !== document.getElementById("xmYtHost")) return;
+      if (cover) setTimeout(function () { if (!on && !starting && cover) { setCover(false); paint(); } }, 4000);
       setTimeout(function () { try { var st = state(); if (!on && st !== 1 && st !== 3 && !document.hidden) { yt.unMute(); yt.setVolume(VOL); yt.playVideo(); } } catch (e) {} }, 900);
       setTimeout(function () { try { window.focus(); } catch (e) {} }, 50);
     } catch (e) {}
   });
+  /* nov29g: first touch anywhere starts it. Step 1: ask the player to play (works where the phone passes the touch on to
+     the player). Step 2: if that didn't start it within 2.5s, spread the player invisibly over the screen so the next touch
+     lands on it directly. That one touch is used up starting the music; after that everything is normal. */
+  function auto() {
+    try {
+      if (on || starting || cover || !ready || fail || prefOff() || !season() || decorOff() || document.hidden) return;
+      var now = Date.now(); tries = tries.filter(function (t) { return now - t < 60000; });
+      if (tries.length >= 4 || (tries.length && now - tries[tries.length - 1] < 3000)) return;
+      tries.push(now);
+      try { yt.unMute(); yt.setVolume(VOL); yt.playVideo(); } catch (e) {}
+      clearTimeout(autoT);
+      autoT = setTimeout(function () { if (!on && !starting && !prefOff() && !document.hidden) { setCover(true); paint(); } }, 2500);
+    } catch (e) {}
+  }
+  ["click", "touchend", "keydown"].forEach(function (ev) { document.addEventListener(ev, auto, { passive: true, capture: true }); });
   function stop() { on = false; try { ready && yt.pauseVideo(); } catch (e) {} paint(); }
 
-  document.addEventListener("visibilitychange", function () { if (document.hidden && on) stop(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { setCover(false); clearTimeout(autoT); if (on) stop(); else paint(); } });
   window.addEventListener("resize", place); window.addEventListener("scroll", place, { passive: true });
   setInterval(function () {
     if (season() && !decorOff()) { if (!yt) load(); paint(); }
