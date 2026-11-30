@@ -20,6 +20,38 @@
     if (d < TAIL * 2) return 0;
     return Math.floor(Math.random() * (d - TAIL));
   }
+  /* nov29b: report why it isn't playing (once per load) so we can fix the real cause */
+  var reported = false, lastErr = null;
+  function report(why) {
+    if (reported) return; reported = true;
+    try {
+      var st = -9; try { st = ready ? yt.getPlayerState() : -8; } catch (e) {}
+      var a = {}; try { a = (typeof loadAcct === "function" ? loadAcct() : {}) || {}; } catch (e) {}
+      var msg = "xmas music not playing: " + why + " · state " + st + " · ready " + ready + " · fail " + fail + " · err " + lastErr +
+        " · muted " + muted + " · decor " + (function () { try { return localStorage.getItem("shadowhook_decor"); } catch (e) { return "?"; } })() +
+        " · overlay " + overlayOn + " · " + navigator.userAgent.slice(0, 160);
+      window.SB && SB.from("error_log").insert({ where_at: "xmmusic", message: msg.slice(0, 900), handle: (a.handle || "").toUpperCase() || null, page: location.pathname }).then(function () {}, function () {});
+    } catch (e) {}
+  }
+  /* nov29b: phone apps can refuse to start a hidden YouTube player from a tap on the page. If a tap didn't start it,
+     the speaker button turns into "Tap for music" and the player sits invisibly right under your finger on that button,
+     so the next tap lands on YouTube itself and starts it. Once it plays, the player goes back out of sight. */
+  var overlayOn = false;
+  function overlay(on) {
+    var box = document.getElementById("xmYtBox"); if (!box || !btn) return;
+    overlayOn = on;
+    if (on) {
+      btn.classList.add("xm-tap"); btn.classList.remove("gone"); clearTimeout(btn._fade);
+      btn.textContent = "🎄 Tap for music";
+      var r = btn.getBoundingClientRect();
+      box.style.cssText = "position:fixed;left:" + Math.round(r.left) + "px;top:" + Math.round(r.top) + "px;width:" + Math.round(r.width) + "px;height:" + Math.round(r.height) + "px;opacity:0.012;overflow:hidden;z-index:46;border-radius:20px;pointer-events:auto";
+      var f = document.getElementById("xmYtHost"); if (f) f.style.cssText = "position:absolute;left:" + Math.round(r.width / 2 - 100) + "px;top:" + Math.round(r.height / 2 - 100) + "px;width:200px;height:200px;border:0";
+    } else {
+      box.style.cssText = "position:fixed;left:-400px;top:0;width:200px;height:200px;opacity:0;pointer-events:none;overflow:hidden;z-index:-1";
+      var f2 = document.getElementById("xmYtHost"); if (f2) f2.style.cssText = "";
+      btn.classList.remove("xm-tap");
+    }
+  }
   function playing() { try { return ready && yt.getPlayerState() === 1; } catch (e) { return false; } }
 
   function load() {
@@ -48,10 +80,11 @@
               else { try { yt.pauseVideo(); } catch (e) {} return; }
             }
             if (ev.data === 1 && !seeded) { seeded = true; try { yt.seekTo(randSpot(), true); } catch (e) {} }
+            if (ev.data === 1 && overlayOn) { overlay(false); running = true; want = true; muted = false; try { localStorage.removeItem(KEY); yt.unMute(); yt.setVolume(VOL); } catch (e) {} }
             if (ev.data === 1 && !running) { try { yt.pauseVideo(); } catch (e) {} }
             paint();
           },
-          onError: function () { fail = true; ready = false; paint(); }
+          onError: function (ev) { lastErr = ev && ev.data; fail = true; ready = false; report('youtube error ' + lastErr); paint(); }
         } });
       } catch (e) { fail = true; }
     }
@@ -69,6 +102,12 @@
     running = true; want = true; load();
     if (ready) go();
     paint();
+    clearTimeout(start._chk);
+    start._chk = setTimeout(function () {
+      if (!running || muted || playing()) return;
+      report(ready ? "tap did not start it" : "player never got ready");
+      if (ready) overlay(true);
+    }, 3500);
   }
   function stop() {
     if (!running) return;
@@ -83,6 +122,7 @@
     "border:1px solid rgba(255,215,130,.55);background:linear-gradient(180deg,#7a1020ee,#3d0710ee);color:#fff;font-size:18px;line-height:1;" +
     "display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px #0000008c,0 0 12px rgba(255,200,120,.35);" +
     "transition:opacity .9s ease,transform .9s ease}" +
+    "#xmMusicBtn.xm-tap{width:auto;padding:0 14px;border-radius:20px;font:700 13px/40px system-ui,sans-serif;letter-spacing:.3px}" +
     "#xmMusicBtn.gone{opacity:0;transform:scale(.7);pointer-events:none}" +
     "#xmMusicBtn.on{animation:xmMusicPulse 3s ease-in-out infinite}" +
     "@keyframes xmMusicPulse{0%,100%{box-shadow:0 4px 14px #0000008c,0 0 10px rgba(255,200,120,.3)}50%{box-shadow:0 4px 14px #0000008c,0 0 18px rgba(255,200,120,.7)}}" +
@@ -104,6 +144,7 @@
       });
     }
     btn.style.display = on && !fail ? "" : "none";
+    if (overlayOn) { overlay(true); return; }
     btn.textContent = muted ? "🔇" : "🔊";
     btn.classList.toggle("on", !muted && running);
     btn.title = muted ? "Music is off — tap for Christmas music" : "Christmas music — tap to mute";
