@@ -1,4 +1,4 @@
-/* xmas_music.js (nov29d, rebuilt) — Christmas music, button-only.
+/* xmas_music.js (nov29f, rebuilt) — Christmas music, button-only.
    Why rebuilt: the first version tried to start a hidden YouTube player from any tap on the page. Inside the phone app,
    iPhones don't allow that, and other sounds in the app kept pausing it (play, mute, play, mute).
    How it works now:
@@ -13,7 +13,7 @@
 (function () {
   if (window.__xmMusic) return; window.__xmMusic = 1;
   var VID = "pZwrUOSuLRw", DUR = 11068, VOL = 45, TAIL = 120;
-  var yt = null, ready = false, fail = false, on = false, btn = null, box = null, reported = false;
+  var yt = null, ready = false, fail = false, on = false, btn = null, box = null, reported = false, starting = false, startT = null, onAt = 0;
 
   function season() { return document.documentElement.classList.contains("season-xmas"); }
   function decorOff() { try { return localStorage.getItem("shadowhook_decor") === "off"; } catch (e) { return false; } }
@@ -55,7 +55,7 @@
   function place() {
     if (!box || !btn) return;
     var show = season() && !decorOff() && !fail && btn.style.display !== "none";
-    if (on || !show) { box.classList.add("away"); return; }
+    if (on || starting || !show) { box.classList.add("away"); return; }
     var r = btn.getBoundingClientRect();
     if (!r.width) { box.classList.add("away"); return; }
     box.classList.remove("away");
@@ -72,12 +72,12 @@
       btn = document.createElement("button"); btn.id = "xmMusicBtn"; btn.type = "button"; btn.setAttribute("aria-label", "Christmas music");
       document.body.appendChild(btn);
       // only reached while the music plays (otherwise the YouTube player is on top of the button and gets the tap)
-      btn.addEventListener("click", function (e) { e.stopPropagation(); stop(); });
+      btn.addEventListener("click", function (e) { e.stopPropagation(); if (starting || Date.now() - onAt < 1500) return; stop(); }); // nov29f: an impatient second tap while it loads does nothing
     }
     btn.style.display = show ? "" : "none";
-    btn.textContent = on ? "🔊" : "🎄";
+    btn.textContent = on ? "🔊" : starting ? "⏳" : "🎄";
     btn.title = on ? "Christmas music — tap to stop" : "Tap for Christmas music";
-    btn.classList.toggle("on", on); btn.classList.toggle("dim", !on);
+    btn.classList.toggle("on", on); btn.classList.toggle("dim", !on && !starting);
     place();
   }
 
@@ -94,9 +94,13 @@
         yt = new YT.Player("xmYtHost", { events: {
           onReady: function () { ready = true; try { yt.setVolume(VOL); yt.unMute(); } catch (e) {} paint(); },
           onStateChange: function (ev) {
+            if (ev.data === 3 && !on) { // nov29f: loading after the tap: show an hourglass and take the player off the button
+              starting = true; clearTimeout(startT); startT = setTimeout(function () { starting = false; paint(); }, 8000);
+            }
             if (ev.data === 1) {
+              starting = false; clearTimeout(startT);
               if (!season() || decorOff() || document.hidden) { try { yt.pauseVideo(); } catch (e) {} return; }
-              on = true; try { yt.unMute(); yt.setVolume(VOL); } catch (e) {}
+              if (!on) onAt = Date.now(); on = true; try { yt.unMute(); yt.setVolume(VOL); } catch (e) {}
             } else if (ev.data === 0) {
               try { yt.seekTo(rand(yt.getDuration()), true); yt.playVideo(); } catch (e) {} return;
             } else if (ev.data === 2) {
@@ -116,6 +120,14 @@
       sc.onerror = function () { fail = true; report("api script blocked"); paint(); }; document.head.appendChild(sc);
     }
   }
+  /* nov29f: the tap landed on the player but it didn't start by itself: ask it to play (allowed, because the tap was on it) */
+  window.addEventListener("blur", function () {
+    try {
+      if (on || !ready || document.activeElement !== document.getElementById("xmYtHost")) return;
+      setTimeout(function () { try { var st = state(); if (!on && st !== 1 && st !== 3 && !document.hidden) { yt.unMute(); yt.setVolume(VOL); yt.playVideo(); } } catch (e) {} }, 900);
+      setTimeout(function () { try { window.focus(); } catch (e) {} }, 50);
+    } catch (e) {}
+  });
   function stop() { on = false; try { ready && yt.pauseVideo(); } catch (e) {} paint(); }
 
   document.addEventListener("visibilitychange", function () { if (document.hidden && on) stop(); });
