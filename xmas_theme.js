@@ -11,6 +11,7 @@
   var BULBS = ["#ff4d4f", "#3ddc84", "#ffd23f", "#4dc3ff", "#ff7ad9"];
 
   /* ───────── styles ───────── */
+  var FLAKE = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='none' stroke='#ffffff' stroke-width='1.5' stroke-linecap='round'><g transform='rotate(0 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(60 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(120 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(180 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(240 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(300 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><circle cx='12' cy='12' r='1.3' fill='#ffffff' stroke='none'/></g></svg>", FLAKE_DAY = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><g fill='none' stroke='#9fbcdc' stroke-width='1.5' stroke-linecap='round'><g transform='rotate(0 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(60 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(120 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(180 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(240 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><g transform='rotate(300 12 12)'><path d='M12 12V1.5M12 4.5l-2.4-2.2M12 4.5l2.4-2.2M12 8l-3-2.6M12 8l3-2.6'/></g><circle cx='12' cy='12' r='1.3' fill='#9fbcdc' stroke='none'/></g></svg>";
   var SNOWCAP = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='18' viewBox='0 0 120 18'>" +
     "<path d='M0 0H120V5C112 5 110 8 104 8S97 4 90 5 84 11 80 11 76 6 70 6 62 9 56 8 50 4 44 5 38 9 33 9 28 5 22 5 16 8 11 8 5 5 0 5Z' fill='#fff'/>" +
     "<path d='M80 10.5C80.8 13.5 81.6 15 80 15.6 78.6 15 79.2 13 80 10.5ZM33 8.6C33.6 11 34 12.4 33 12.8 32 12.4 32.4 11 33 8.6ZM104 7.6C104.5 9.6 104.9 10.8 104 11.2 103.1 10.8 103.5 9.6 104 7.6Z' fill='#fff'/>" +
@@ -46,10 +47,10 @@
     /* falling snow */
     "#xmSnow{position:fixed;inset:0;pointer-events:none;z-index:39;overflow:hidden}" +
     "#xmSnow i{position:absolute;top:-4vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,rgba(255,255,255,.75) 55%,rgba(255,255,255,0));opacity:var(--o);animation:xmFall var(--d) linear var(--dl) infinite}" +
-    "#xmSnow i.f{background:none;width:auto;height:auto;color:#fff;font-size:var(--s);line-height:1;text-shadow:0 0 6px rgba(200,225,255,.8)}" +
+    "#xmSnow i.f{border-radius:0;background:url(\"data:image/svg+xml," + encodeURIComponent(FLAKE) + "\") center/contain no-repeat;filter:drop-shadow(0 0 3px rgba(200,225,255,.85))}" +
     "@keyframes xmFall{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(var(--dx),55vh,0) rotate(180deg)}100%{transform:translate3d(0,112vh,0) rotate(360deg)}}" +
     "html.daylight #xmSnow i{background:radial-gradient(circle at 35% 35%,#fff,#dbe7f5 60%,rgba(219,231,245,0));box-shadow:0 0 2px rgba(60,90,130,.35)}" +
-    "html.daylight #xmSnow i.f{color:#c9dbf0;background:none;box-shadow:none;text-shadow:0 0 2px rgba(40,70,110,.5)}" +
+    "html.daylight #xmSnow i.f{background:url(\"data:image/svg+xml," + encodeURIComponent(FLAKE_DAY) + "\") center/contain no-repeat;box-shadow:none;filter:drop-shadow(0 0 1px rgba(40,70,110,.45))}" +
     /* snow caps on the cards (replaces the thin top line) */
     "html.season-xmas.xm-on .card:before,html.season-xmas.xm-on .bpost:before,html.season-xmas.xm-on .hcard:before{content:\"\";position:absolute;left:-1px;right:-1px;top:-5px;height:18px;width:auto;bottom:auto;opacity:1;z-index:3;pointer-events:none;border-radius:14px 14px 0 0;" +
     "background:url(\"data:image/svg+xml," + encodeURIComponent(SNOWCAP) + "\") repeat-x 0 0/120px 18px!important;box-shadow:none!important;filter:drop-shadow(0 1px 1px rgba(150,190,255,.25))}" +
@@ -292,8 +293,8 @@
     var w = window.innerWidth || 390, n = w < 380 ? 22 : 32, h = "";
     try { if (/iPhone|iPad|iPod/.test(navigator.userAgent || "")) n = Math.round(n * 0.75); } catch (e) {}
     for (var i = 0; i < n; i++) {
-      var big = Math.random() < 0.22, s = big ? (10 + Math.random() * 8) : (2.5 + Math.random() * 4.5);
-      h += "<i class='" + (big ? "f" : "") + "' style='--x:" + (Math.random() * 100).toFixed(1) + "%;--s:" + s.toFixed(1) + "px;--d:" + (big ? 13 + Math.random() * 9 : 8 + Math.random() * 9).toFixed(1) + "s;--dl:-" + (Math.random() * 20).toFixed(1) + "s;--dx:" + (Math.random() * 14 - 7).toFixed(1) + "vw;--o:" + (big ? 0.55 + Math.random() * 0.3 : 0.5 + Math.random() * 0.45).toFixed(2) + "'>" + (big ? "❄" : "") + "</i>";
+      var big = Math.random() < 0.22, s = big ? (13 + Math.random() * 9) : (2.5 + Math.random() * 4.5);
+      h += "<i class='" + (big ? "f" : "") + "' style='--x:" + (Math.random() * 100).toFixed(1) + "%;--s:" + s.toFixed(1) + "px;--d:" + (big ? 13 + Math.random() * 9 : 8 + Math.random() * 9).toFixed(1) + "s;--dl:-" + (Math.random() * 20).toFixed(1) + "s;--dx:" + (Math.random() * 14 - 7).toFixed(1) + "vw;--o:" + (big ? 0.55 + Math.random() * 0.3 : 0.5 + Math.random() * 0.45).toFixed(2) + "'>" + "" + "</i>";
     }
     return h;
   }
