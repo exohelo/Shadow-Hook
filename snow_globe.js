@@ -56,12 +56,17 @@
     g.beginPath(); g.arc(0, 0, 3.2, 0, 6.283); g.fillStyle = g.strokeStyle; g.fill();
     return (SPR[k] = c);
   }
-  function size() { if (!cv) return; DPR = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; Hh = window.innerHeight; cv.width = W * DPR; cv.height = Hh * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+  /* nov29b: lighter on slow or low-battery phones. Fewer flakes (150, was 260), a lower-detail canvas, and the regular
+     falling snow is hidden while the shaken snow is on screen so the phone only draws one snowfall at a time. If the
+     phone still can't keep up (slow frames), it drops to an even lighter mode: half the flakes, lowest detail. */
+  var LITE = false, slow = 0, MAXF = 150;
+  function hush(v) { try { var x = document.getElementById("xmSnow"); if (x) x.style.visibility = v ? "hidden" : ""; } catch (e) {} }
+  function size() { if (!cv) return; DPR = Math.min(LITE ? 1 : 1.5, window.devicePixelRatio || 1); W = window.innerWidth; Hh = window.innerHeight; cv.width = W * DPR; cv.height = Hh * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
 
   /* stir: throw flakes into the water the way the phone was shaken */
   function stir(power, dx, dy) {
     ensure();
-    var n = Math.min(260 - flakes.length, Math.round(36 + power * 8));
+    var n = Math.min(MAXF - flakes.length, Math.round(36 + power * 8));
     for (var i = 0; i < n; i++) {
       var big = Math.random() < 0.42;
       flakes.push({
@@ -75,11 +80,14 @@
     // flakes already settled get kicked back up too
     flakes.forEach(function (f) { if (f.rest) { f.rest = 0; f.vy = -4 - Math.random() * 7 + dy; f.vx += (Math.random() - 0.5) * 6 + dx; } });
     energy = Math.min(1, energy + 0.35 + power * 0.04);
+    hush(true);
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); }
   }
 
   function tick(t) {
-    var dt = Math.min(0.05, (t - last) / 1000) || 0.016; last = t;
+    var raw = t - last;
+    var dt = Math.min(0.05, raw / 1000) || 0.016; last = t;
+    if (!LITE && raw > 34 && raw < 400) { if (++slow > 24) { LITE = true; MAXF = 75; if (flakes.length > 75) flakes.length = 75; size(); } } else if (slow > 0 && raw <= 34) slow--;
     if (!on()) { flakes = []; }
     energy *= Math.pow(0.82, dt);            // the globe calms down over a few seconds
     var day = H.classList.contains("daylight");
@@ -115,7 +123,7 @@
     cx.globalAlpha = 1;
     if (glass) glass.style.opacity = flakes.length ? String(Math.min(1, 0.25 + energy)) : "0";
     if (alive) requestAnimationFrame(tick);
-    else { running = false; cx.clearRect(0, 0, W, Hh); if (glass) glass.style.opacity = "0"; }
+    else { hush(false); running = false; cx.clearRect(0, 0, W, Hh); if (glass) glass.style.opacity = "0"; }
   }
 
   /* shake detection: three hard jolts inside a second; a still or gently moved phone does nothing */
