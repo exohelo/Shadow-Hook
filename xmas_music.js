@@ -1,4 +1,4 @@
-/* xmas_music.js (nov29h, rebuilt) — Christmas music, button-only.
+/* xmas_music.js (nov30a, rebuilt) — Christmas music, button-only.
    Why rebuilt: the first version tried to start a hidden YouTube player from any tap on the page. Inside the phone app,
    iPhones don't allow that, and other sounds in the app kept pausing it (play, mute, play, mute).
    How it works now:
@@ -111,36 +111,53 @@
     host.setAttribute("allow", "autoplay; encrypted-media"); host.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
     host.src = "https://www.youtube.com/embed/" + VID + "?enablejsapi=1&autoplay=0&controls=0&playsinline=1&rel=0&disablekb=1&fs=0&iv_load_policy=3&start=" + rand() + (web ? "&origin=" + encodeURIComponent(location.origin) : "");
     box.appendChild(host); document.body.appendChild(box);
-    function make() {
+    /* nov30: no YouTube helper script any more (it was blocked on some iPhones, which left those members with no music).
+       The player is driven directly: we tell the embedded player we're listening, it reports its state back, and
+       commands (play, pause, seek, volume) are sent to it as messages. If the player never answers, the tree button
+       still works, because the tap lands on the player itself. */
+    var win = function () { return host.contentWindow; }, cur = -1, dur = 0, shook = 0, hsT = null;
+    function send(o) { try { win().postMessage(JSON.stringify(o), "https://www.youtube.com"); } catch (e) {} }
+    function cmd(f, a) { send({ event: "command", func: f, args: a || [], id: 1, channel: "widget" }); }
+    yt = {
+      playVideo: function () { cmd("playVideo"); }, pauseVideo: function () { cmd("pauseVideo"); },
+      seekTo: function (t, a) { cmd("seekTo", [t, a !== false]); }, setVolume: function (v) { cmd("setVolume", [v]); },
+      unMute: function () { cmd("unMute"); }, mute: function () { cmd("mute"); },
+      getPlayerState: function () { return cur; }, getDuration: function () { return dur || DUR; }
+    };
+    function onState(d) {
+      if (d === 3 && !on) { // loading after the tap: show an hourglass and take the player off the button
+        starting = true; clearTimeout(startT); startT = setTimeout(function () { starting = false; if (!on && !prefOff() && tries.length) setCover(true); paint(); }, 8000);
+      }
+      if (d === 1) {
+        starting = false; clearTimeout(startT);
+        if (!season() || decorOff() || document.hidden) { yt.pauseVideo(); return; }
+        if (!on) onAt = Date.now(); on = true; setCover(false); setPref(false); yt.unMute(); yt.setVolume(VOL);
+      } else if (d === 0) {
+        yt.seekTo(rand(yt.getDuration()), true); yt.playVideo(); return;
+      } else if (d === 2) {
+        on = false; // stopped by the button, by leaving the app, or by the phone: the next tap restarts it
+      }
+      paint();
+    }
+    window.addEventListener("message", function (e) {
       try {
-        yt = new YT.Player("xmYtHost", { events: {
-          onReady: function () { ready = true; try { yt.setVolume(VOL); yt.unMute(); } catch (e) {} paint(); },
-          onStateChange: function (ev) {
-            if (ev.data === 3 && !on) { // nov29f: loading after the tap: show an hourglass and take the player off the button
-              starting = true; clearTimeout(startT); startT = setTimeout(function () { starting = false; if (!on && !prefOff() && tries.length) setCover(true); paint(); }, 8000);
-            }
-            if (ev.data === 1) {
-              starting = false; clearTimeout(startT);
-              if (!season() || decorOff() || document.hidden) { try { yt.pauseVideo(); } catch (e) {} return; }
-              if (!on) onAt = Date.now(); on = true; setCover(false); setPref(false); try { yt.unMute(); yt.setVolume(VOL); } catch (e) {}
-            } else if (ev.data === 0) {
-              try { yt.seekTo(rand(yt.getDuration()), true); yt.playVideo(); } catch (e) {} return;
-            } else if (ev.data === 2) {
-              on = false; // stopped by the button, by leaving the app, or by the phone: the next tap on the button restarts it
-            }
-            paint();
-          },
-          onError: function (ev) { fail = true; ready = false; on = false; report("youtube error " + (ev && ev.data)); paint(); }
-        } });
-      } catch (e) { fail = true; report("player failed: " + e); paint(); }
-    }
-    if (window.YT && window.YT.Player) { make(); return; }
-    var prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = function () { try { prev && prev(); } catch (e) {} make(); };
-    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-      var sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; sc.async = true;
-      sc.onerror = function () { fail = true; report("api script blocked"); paint(); }; document.head.appendChild(sc);
-    }
+        if (e.source !== win() || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+        var m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; if (!m) return;
+        if (!ready) { ready = true; clearInterval(hsT); yt.setVolume(VOL); yt.unMute(); paint(); }
+        if (m.event === "onError") { fail = true; ready = false; on = false; report("youtube error " + m.info); paint(); return; }
+        var info = m.info;
+        if (m.event === "onStateChange" && typeof info === "number") { if (info !== cur) { cur = info; onState(info); } return; }
+        if (info && typeof info === "object") {
+          if (typeof info.duration === "number" && info.duration > 0) dur = info.duration;
+          if (typeof info.playerState === "number" && info.playerState !== cur) { cur = info.playerState; onState(cur); }
+        }
+      } catch (x) {}
+    });
+    function shake() { send({ event: "listening", id: 1, channel: "widget" }); }
+    host.addEventListener("load", function () {
+      shake(); clearInterval(hsT);
+      hsT = setInterval(function () { if (ready || ++shook > 40) { clearInterval(hsT); return; } shake(); }, 500);
+    });
   }
   /* nov29f: the tap landed on the player but it didn't start by itself: ask it to play (allowed, because the tap was on it) */
   window.addEventListener("blur", function () {
