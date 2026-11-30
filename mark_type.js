@@ -40,11 +40,21 @@
   }
   function say(t, cls) { var m = $("mtMsg"); if (m) { m.className = cls || ""; m.textContent = t; } }
 
+  /* nov29b: after a typed mark, the wheel turns to that card (the sheet re-reads where the board is now) */
+  function wheelCard() {
+    try {
+      var t = ["0", "1", "2"].map(function (i) { var r = document.querySelector('#dpMark .dp-drum[data-drum="' + i + '"] .row.sel'); return r ? String(r.textContent || "").trim() : ""; });
+      return (t[0] + t[1] + t[2]).toUpperCase();
+    } catch (e) { return ""; }
+  }
+  function spinTo(c) {
+    try { if (wheelCard() !== c && window.DP && typeof DP.openMark === "function" && $("dpMark") && $("dpMark").classList.contains("on")) DP.openMark(); } catch (e) {}
+  }
   function go() {
     var c = card(); if (!c) { say("Type a card like K4092, or just 4092 for the letter the wheel is on.", "bad"); return; }
     if (!window.DP || typeof DP.quickMark !== "function") { say("The board isn't ready yet. Try again in a second.", "bad"); return; }
     var r; try { r = DP.quickMark(c); } catch (e) { r = false; }
-    if (r === true) { say("✓ Marked " + c + ".", "ok"); $("mtIn").value = ""; paintBtn(); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} return; }
+    if (r === true) { say("✓ Marked " + c + ".", "ok"); $("mtIn").value = ""; paintBtn(); try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} spinTo(c); return; }
     if (r === "closed") return say("Marks open with the flex call — the board isn’t moving yet.", "bad");
     if (r === "guest") return say("Sign in to mark the board.", "bad");
     if (r === "behind") return say(c + " is behind the board — it only moves forward.", "bad");
