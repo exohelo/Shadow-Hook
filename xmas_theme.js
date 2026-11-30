@@ -49,6 +49,15 @@
     "#xmSnow i{position:absolute;top:-4vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,rgba(255,255,255,.75) 55%,rgba(255,255,255,0));opacity:var(--o);animation:xmFall var(--d) linear var(--dl) infinite}" +
     "#xmSnow i.f{border-radius:0;background:url(\"data:image/svg+xml," + encodeURIComponent(FLAKE) + "\") center/contain no-repeat}" +
     "@keyframes xmFall{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(var(--dx),55vh,0) rotate(180deg)}100%{transform:translate3d(0,112vh,0) rotate(360deg)}}" +
+    /* nov29d: smoother snow. The old path was two straight lines with a sharp turn halfway down. Now the fall, the side-to-side
+       drift and the spin are three separate motions: a steady fall, a gentle eased sway back and forth, and (big flakes only) a slow turn. */
+    "@supports (translate:0px){" +
+    "#xmSnow i{will-change:transform,translate;animation:xmY var(--d) linear var(--dl) infinite,xmX var(--sw,5s) ease-in-out var(--dl) infinite alternate}" +
+    "#xmSnow i.f{animation:xmY var(--d) linear var(--dl) infinite,xmX var(--sw,5s) ease-in-out var(--dl) infinite alternate,xmR calc(var(--d) * 1.6) linear var(--dl) infinite}" +
+    "@keyframes xmY{from{translate:0 0}to{translate:0 112vh}}" +
+    "@keyframes xmX{from{transform:translate3d(calc(var(--dx) * -1),0,0)}to{transform:translate3d(var(--dx),0,0)}}" +
+    "@keyframes xmR{to{rotate:360deg}}" +
+    "}" +
     "html.daylight #xmSnow i{background:radial-gradient(circle at 35% 35%,#fff,#dbe7f5 60%,rgba(219,231,245,0));box-shadow:0 0 2px rgba(60,90,130,.35)}" +
     "html.daylight #xmSnow i.f{background:url(\"data:image/svg+xml," + encodeURIComponent(FLAKE_DAY) + "\") center/contain no-repeat;box-shadow:none;filter:none}" +
     /* snow caps on the cards (replaces the thin top line) */
@@ -294,7 +303,7 @@
     try { if (/iPhone|iPad|iPod/.test(navigator.userAgent || "")) n = Math.round(n * 0.75); } catch (e) {}
     for (var i = 0; i < n; i++) {
       var big = Math.random() < 0.22, s = big ? (13 + Math.random() * 9) : (2.5 + Math.random() * 4.5);
-      h += "<i class='" + (big ? "f" : "") + "' style='--x:" + (Math.random() * 100).toFixed(1) + "%;--s:" + s.toFixed(1) + "px;--d:" + (big ? 13 + Math.random() * 9 : 8 + Math.random() * 9).toFixed(1) + "s;--dl:-" + (Math.random() * 20).toFixed(1) + "s;--dx:" + (Math.random() * 14 - 7).toFixed(1) + "vw;--o:" + (big ? 0.55 + Math.random() * 0.3 : 0.5 + Math.random() * 0.45).toFixed(2) + "'>" + "" + "</i>";
+      h += "<i class='" + (big ? "f" : "") + "' style='--x:" + (Math.random() * 100).toFixed(1) + "%;--s:" + s.toFixed(1) + "px;--d:" + (big ? 13 + Math.random() * 9 : 8 + Math.random() * 9).toFixed(1) + "s;--dl:-" + (Math.random() * 20).toFixed(1) + "s;--sw:" + (3.5 + Math.random() * 3.5).toFixed(1) + "s;--dx:" + ((Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 3.5)).toFixed(1) + "vw;--o:" + (big ? 0.55 + Math.random() * 0.3 : 0.5 + Math.random() * 0.45).toFixed(2) + "'>" + "" + "</i>";
     }
     return h;
   }
