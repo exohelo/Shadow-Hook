@@ -1605,3 +1605,22 @@
   if (!wrap()) { var t = setInterval(function () { if (wrap()) { clearInterval(t); pin(); } }, 500); setTimeout(function () { clearInterval(t); }, 30000); }
   pin(); setInterval(pin, 60000);
 })();
+
+/* #ghostself(nov29) — with "gone dark" on, the hall can't see you, but your own row in Friends & Members always said
+   "● on now" (the list never checked the switch for your own row). Your row now says you're hidden. Checked once a second
+   while the list is on screen (the list redraws its rows as it scrolls); no MutationObserver. */
+(function () {
+  function fix() {
+    try {
+      var uid = window.__shkUid; if (!uid || document.hidden || typeof window.dmGhost !== "function") return;
+      var dark = !!window.dmGhost();
+      var rows = document.querySelectorAll('[onclick*="openDmCard(\'' + uid + '\'"] .sub');
+      for (var i = 0; i < rows.length; i++) {
+        var s = rows[i], isOn = /on now/.test(s.textContent || ""), isDark = s.getAttribute("data-gs") === "1";
+        if (dark && isOn) { s.setAttribute("data-gs", "1"); s.innerHTML = '<span style="color:var(--steel)">🕶 gone dark · the hall sees you offline</span>'; }
+        else if (!dark && isDark) { s.removeAttribute("data-gs"); s.innerHTML = '<span style="color:var(--ok)">● on now</span>'; }
+      }
+    } catch (e) {}
+  }
+  setInterval(fix, 1000);
+})();
