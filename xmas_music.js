@@ -1,4 +1,4 @@
-/* xmas_music.js (nov29g, rebuilt) — Christmas music, button-only.
+/* xmas_music.js (nov29h, rebuilt) — Christmas music, button-only.
    Why rebuilt: the first version tried to start a hidden YouTube player from any tap on the page. Inside the phone app,
    iPhones don't allow that, and other sounds in the app kept pausing it (play, mute, play, mute).
    How it works now:
@@ -26,7 +26,7 @@
     else cover = false;
   }
   function prefOff() { try { return localStorage.getItem(KEY) === "off"; } catch (e) { return false; } }
-  function setPref(off) { try { off ? localStorage.setItem(KEY, "off") : localStorage.removeItem(KEY); } catch (e) {} }
+  function setPref(off) { try { localStorage.setItem(KEY, off ? "off" : "on"); } catch (e) {} } // "on" is written (not removed): removing the key did not stick in this app
 
   function season() { return document.documentElement.classList.contains("season-xmas"); }
   function decorOff() { try { return localStorage.getItem("shadowhook_decor") === "off"; } catch (e) { return false; } }
