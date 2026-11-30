@@ -39,18 +39,36 @@
     cx = cv.getContext("2d"); size();
     window.addEventListener("resize", size);
   }
+  /* nov29: the bigger flakes are real six-armed snowflakes (same look as the falling snow), drawn once and reused */
+  var SPR = {};
+  function sprite(day) {
+    var k = day ? "d" : "n"; if (SPR[k]) return SPR[k];
+    var c = document.createElement("canvas"), S = 64; c.width = c.height = S; var g = c.getContext("2d");
+    g.translate(S / 2, S / 2); g.strokeStyle = day ? "#9fbcdc" : "#ffffff"; g.lineCap = "round"; g.lineWidth = 3.4;
+    if (!day) { g.shadowColor = "rgba(200,225,255,.85)"; g.shadowBlur = 5; }
+    for (var i = 0; i < 6; i++) {
+      g.save(); g.rotate(i * Math.PI / 3); g.beginPath();
+      g.moveTo(0, 0); g.lineTo(0, -27);
+      g.moveTo(0, -19); g.lineTo(-6, -24.5); g.moveTo(0, -19); g.lineTo(6, -24.5);
+      g.moveTo(0, -11); g.lineTo(-8, -17.5); g.moveTo(0, -11); g.lineTo(8, -17.5);
+      g.stroke(); g.restore();
+    }
+    g.beginPath(); g.arc(0, 0, 3.2, 0, 6.283); g.fillStyle = g.strokeStyle; g.fill();
+    return (SPR[k] = c);
+  }
   function size() { if (!cv) return; DPR = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; Hh = window.innerHeight; cv.width = W * DPR; cv.height = Hh * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); }
 
   /* stir: throw flakes into the water the way the phone was shaken */
   function stir(power, dx, dy) {
     ensure();
-    var n = Math.min(520 - flakes.length, Math.round(60 + power * 18));
+    var n = Math.min(260 - flakes.length, Math.round(36 + power * 8));
     for (var i = 0; i < n; i++) {
-      var big = Math.random() < 0.12;
+      var big = Math.random() < 0.42;
       flakes.push({
         x: Math.random() * W, y: Math.random() * Hh * (0.35 + Math.random() * 0.65),
         vx: (Math.random() - 0.5) * 9 + dx * 2.2, vy: (Math.random() - 0.8) * 9 + dy * 2.2,
-        r: big ? 2.4 + Math.random() * 2.2 : 0.8 + Math.random() * 1.7,
+        r: big ? 2.4 + Math.random() * 2.2 : 0.8 + Math.random() * 1.7, big: big, fs: big ? 11 + Math.random() * 11 : 0,
+        rot: Math.random() * 6.283, rv: (Math.random() - 0.5) * 1.6,
         sp: Math.random() * Math.PI * 2, sw: 0.4 + Math.random() * 0.9, a: 0.55 + Math.random() * 0.45, rest: 0
       });
     }
@@ -84,9 +102,15 @@
       if (f.a <= 0) { flakes.splice(i, 1); continue; }
       alive++;
       cx.globalAlpha = Math.max(0, Math.min(1, f.a));
-      cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283);
-      cx.fillStyle = day ? "#c3d6ec" : "#ffffff"; cx.fill();
-      if (day) { cx.lineWidth = 0.6; cx.strokeStyle = "rgba(50,80,120,.35)"; cx.stroke(); }
+      if (f.big) {
+        if (!f.rest) f.rot += f.rv * dt;
+        var sz = f.fs, sp = sprite(day);
+        cx.save(); cx.translate(f.x, f.y); cx.rotate(f.rot); cx.drawImage(sp, -sz / 2, -sz / 2, sz, sz); cx.restore();
+      } else {
+        cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283);
+        cx.fillStyle = day ? "#c3d6ec" : "#ffffff"; cx.fill();
+        if (day) { cx.lineWidth = 0.6; cx.strokeStyle = "rgba(50,80,120,.35)"; cx.stroke(); }
+      }
     }
     cx.globalAlpha = 1;
     if (glass) glass.style.opacity = flakes.length ? String(Math.min(1, 0.25 + energy)) : "0";
