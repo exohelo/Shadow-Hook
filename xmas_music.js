@@ -6,13 +6,13 @@
    - While the music is stopped, the YouTube player sits invisibly right on top of that button, so your tap lands on YouTube
      itself. Phones always allow that, so it starts with sound.
    - While it plays, the button is ours again: tap it to stop. Leaving the app stops it too.
-   - Each time the app opens it is set to a different random spot in the video (7k6VhI-r6rc, about 2h38m), and when the video
+   - Each time the app opens it is set to a different random spot in the video (pZwrUOSuLRw, royalty-free "Snowy Christmas Night", about 3h04m), and when the video
      ends it jumps to another random spot.
    - While it plays, other parts of the app don't re-arm the phone's sound engine (that was what kept pausing it).
    - Only during the Christmas season (html.season-xmas), and not when decorations are off (shadowhook_decor = "off"). */
 (function () {
   if (window.__xmMusic) return; window.__xmMusic = 1;
-  var VID = "7k6VhI-r6rc", DUR = 9496, VOL = 45, TAIL = 120;
+  var VID = "pZwrUOSuLRw", DUR = 11068, VOL = 45, TAIL = 120;
   var yt = null, ready = false, fail = false, on = false, btn = null, box = null, reported = false;
 
   function season() { return document.documentElement.classList.contains("season-xmas"); }
