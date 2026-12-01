@@ -1,4 +1,4 @@
-/* xmas_music.js (nov30a, rebuilt) — Christmas music, button-only.
+/* xmas_music.js (dec1a, rebuilt) — Christmas music, button-only.
    Why rebuilt: the first version tried to start a hidden YouTube player from any tap on the page. Inside the phone app,
    iPhones don't allow that, and other sounds in the app kept pausing it (play, mute, play, mute).
    How it works now:
@@ -119,7 +119,7 @@
     function send(o) { try { win().postMessage(JSON.stringify(o), "https://www.youtube.com"); } catch (e) {} }
     function cmd(f, a) { send({ event: "command", func: f, args: a || [], id: 1, channel: "widget" }); }
     yt = {
-      playVideo: function () { cmd("playVideo"); }, pauseVideo: function () { cmd("pauseVideo"); },
+      playVideo: function () { cmd("playVideo"); }, pauseVideo: function () { selfPause = Date.now(); cmd("pauseVideo"); },
       seekTo: function (t, a) { cmd("seekTo", [t, a !== false]); }, setVolume: function (v) { cmd("setVolume", [v]); },
       unMute: function () { cmd("unMute"); }, mute: function () { cmd("mute"); },
       getPlayerState: function () { return cur; }, getDuration: function () { return dur || DUR; }
@@ -129,12 +129,16 @@
         starting = true; clearTimeout(startT); startT = setTimeout(function () { starting = false; if (!on && !prefOff() && tries.length) setCover(true); paint(); }, 8000);
       }
       if (d === 1) {
+        yielded = false;
         starting = false; clearTimeout(startT);
         if (!season() || decorOff() || document.hidden) { yt.pauseVideo(); return; }
         if (!on) onAt = Date.now(); on = true; setCover(false); setPref(false); yt.unMute(); yt.setVolume(VOL);
       } else if (d === 0) {
         yt.seekTo(rand(yt.getDuration()), true); yt.playVideo(); return;
       } else if (d === 2) {
+        /* dec1: paused, but not by us (not the button, not leaving the app, not the raffle hold): the phone gave the sound to
+           something else, like Spotify or a call. Step aside: no automatic restart until the tree is tapped or the app is reopened. */
+        if (on && Date.now() - selfPause > 1500 && !document.hidden) yielded = true;
         on = false; // stopped by the button, by leaving the app, or by the phone: the next tap restarts it
       }
       paint();
@@ -173,7 +177,7 @@
      lands on it directly. That one touch is used up starting the music; after that everything is normal. */
   function auto() {
     try {
-      if (on || starting || cover || !ready || fail || prefOff() || !season() || decorOff() || document.hidden) return;
+      if (held || yielded || on || starting || cover || !ready || fail || prefOff() || !season() || decorOff() || document.hidden) return;
       var now = Date.now(); tries = tries.filter(function (t) { return now - t < 60000; });
       if (tries.length >= 4 || (tries.length && now - tries[tries.length - 1] < 3000)) return;
       tries.push(now);
@@ -183,6 +187,28 @@
     } catch (e) {}
   }
   ["click", "touchend", "keydown"].forEach(function (ev) { document.addEventListener(ev, auto, { passive: true, capture: true }); });
+  /* dec1: the Christmas music steps aside for anything else in the app that plays sound: the raffle trailer, or a video or
+     voice clip playing with its sound on. It pauses while that plays and picks back up after, if it was playing before. */
+  var held = false, heldOn = false, selfPause = 0, yielded = false;
+  function otherSound() {
+    try {
+      if (document.querySelector(".xm-vid iframe")) return true; // the raffle trailer
+      var m = document.querySelectorAll("video,audio");
+      for (var i = 0; i < m.length; i++) { var e = m[i]; if (!e.paused && !e.ended && !e.muted && e.volume > 0 && e.readyState > 1) return true; }
+    } catch (e) {}
+    return false;
+  }
+  setInterval(function () {
+    if (!ready || fail) return;
+    var o = otherSound();
+    if (o && !held) { held = true; heldOn = on || starting; setCover(false); if (heldOn) { on = false; starting = false; yt.pauseVideo(); paint(); } }
+    else if (o && held && (on || starting)) { on = false; starting = false; yt.pauseVideo(); paint(); } // it started under the trailer: hold it again
+    else if (!o && held) {
+      held = false;
+      if (heldOn && !prefOff() && !document.hidden && season() && !decorOff()) { yt.unMute(); yt.setVolume(VOL); yt.playVideo(); }
+      heldOn = false;
+    }
+  }, 600);
   function stop() { on = false; try { ready && yt.pauseVideo(); } catch (e) {} paint(); }
 
   document.addEventListener("visibilitychange", function () { if (document.hidden) { setCover(false); clearTimeout(autoT); if (on) stop(); else paint(); } });
