@@ -1745,3 +1745,25 @@
   }
   swap(); setInterval(swap, 1500);
 })();
+
+/* #saygrow(dec2) — the Council table's "Speak to the table…" box stayed one line tall, so a long message scrolled inside a
+   sliver. It now grows with the text, up to about 40% of the screen, and only scrolls past that. Shrinks back when sent. */
+(function () {
+  if (window.__sayGrow) return; window.__sayGrow = 1;
+  var s = document.createElement("style");
+  s.textContent = ".sc-compose .sc-in{max-height:40vh!important;overflow-y:auto}";
+  (document.head || document.documentElement).appendChild(s);
+  function fit(t) {
+    if (!t || !t.matches || !t.matches(".sc-compose textarea")) return;
+    t.style.height = "auto";
+    var max = Math.round(window.innerHeight * 0.4);
+    t.style.height = Math.min(t.scrollHeight + 2, max) + "px";
+  }
+  document.addEventListener("input", function (e) { fit(e.target); }, true);
+  document.addEventListener("focusin", function (e) { fit(e.target); }, true);
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-scc="say"]');
+    if (b) setTimeout(function () { fit(document.getElementById("scSay")); }, 50);
+  }, true);
+  window.addEventListener("resize", function () { fit(document.getElementById("scSay")); });
+})();
