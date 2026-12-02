@@ -1710,3 +1710,24 @@
   }
   wrap(); var k = setInterval(function () { wrap(); }, 1500); setTimeout(function () { clearInterval(k); }, 60000);
 })();
+
+/* #xgreetonce(dec2) — the "MERRY CHRISTMAS" card was built to greet once a day for the whole season window. That was a
+   week when it was written; the Christmas skin now runs Nov 27 to Dec 29, so it popped up every morning for a month.
+   It now shows on Christmas Eve and Christmas Day only. Other holidays are untouched. */
+(function () {
+  if (window.__xGreetOnce) return; window.__xGreetOnce = 1;
+  var s = document.createElement("style");
+  s.textContent = "html.xg-off #snGreet{display:none!important}";
+  (document.head || document.documentElement).appendChild(s);
+  function tick() {
+    try {
+      var d = new Date(), day = (d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25));
+      var xm = /(^|\s)(season-xmas|xmas)(\s|$)/.test(document.documentElement.className + " " + (document.body ? document.body.className : "")) ||
+               (d.getMonth() === 10 && d.getDate() >= 27) || (d.getMonth() === 11 && d.getDate() <= 29);
+      var off = xm && !day;
+      document.documentElement.classList.toggle("xg-off", off);
+      if (off) localStorage.setItem("shadowhook_greeted", "xmas|" + d.toDateString());   // the card's own "already greeted today" mark
+    } catch (e) {}
+  }
+  tick(); setInterval(tick, 20000);
+})();
