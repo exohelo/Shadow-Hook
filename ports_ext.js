@@ -1624,3 +1624,22 @@
   }
   setInterval(fix, 1000);
 })();
+
+/* #reap(dec1) — REAP phone numbers in The Book (Mayday → "Every Number That Matters"). Two rows, each with the number
+   written out and a Call button, placed just above Dockworker Self-Service. Re-added if the list is ever redrawn. */
+(function () {
+  var ROWS = [["⛑ REAP", "(310) 233-5400", "3102335400"], ["⛑ REAP — second line", "(310) 834-7213", "3108347213"]];
+  function add() {
+    try {
+      var cl = document.getElementById("contactList"); if (!cl || !cl.children.length || cl.querySelector("[data-reap]")) return;
+      var before = null, kids = cl.children;
+      for (var i = 0; i < kids.length; i++) if (/Dockworker Self-Service/.test(kids[i].textContent || "")) { before = kids[i]; break; }
+      ROWS.forEach(function (r) {
+        var d = document.createElement("div"); d.className = "contact"; d.setAttribute("data-reap", "1");
+        d.innerHTML = '<div class="t"><b>' + r[0] + '</b><span>' + r[1] + '</span></div><a href="tel:' + r[2] + '">☎ Call</a>';
+        cl.insertBefore(d, before);
+      });
+    } catch (e) {}
+  }
+  add(); setInterval(add, 2500);
+})();
