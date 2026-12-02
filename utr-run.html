@@ -88,7 +88,8 @@ table.lb tr.me td{color:#86efac}
       <li>Under the crane the signal lines you up on the 20, 40 or 45 mark. Twin 20s line up as a 40.</li>
       <li>The signal gives you three things: stop, go ahead, back up. <b>Never move until the signal waves you ahead.</b> The all clear is a hand signal to the crane, not to you.</li>
       <li><b>Never pass under a box in the air.</b> If the swing holds up a hand, stop.</li>
-      <li>At the top handler: 1 honk is stop, 2 is forward, 3 is back.</li>
+      <li>The top handler backs out to meet you. Pull in between it and the stack. 1 honk is stop, 2 is forward, 3 is back.</li>
+      <li>Once the top has your box, drive off. It can't put the box in the stack until you're out of the way.</li>
       <li>Check the number on the top. The wrong top is the most common mistake.</li>
     </ul>
   </div>
@@ -328,11 +329,11 @@ function pickRow(){
 var SPW=84;
 function rowStrip(){
   $('ctl').className='';
-  var n=J.blk.spots, tops=[{spot:J.spot,no:J.top,ok:true,hit:false}], used={};
+  var n=J.blk.spots, tops=[{spot:J.spot,no:J.top,ok:true,hit:false,out:0,box:J.type==='load'}], used={};
   used[J.spot]=1;
   var want=J.spot>=5?[J.spot-ri(3,Math.min(8,J.spot-1))]:[];
   want.push(Math.min(n-1,J.spot+ri(3,7)));
-  want.forEach(function(sp){ if(sp<1||used[sp]) return; used[sp]=1; var no; do{ no=36000+ri(1,29); }while(no===J.top); tops.push({spot:sp,no:no,ok:false,hit:false}); });
+  want.forEach(function(sp){ if(sp<1||used[sp]) return; used[sp]=1; var no; do{ no=36000+ri(1,29); }while(no===J.top); tops.push({spot:sp,no:no,ok:false,hit:false,out:0,box:R()<.5}); });
   S={kind:'row',x:40,v:0,len:n*SPW+500,tops:tops,stopT:0,mode:'drive',off:0,loaded:J.type==='dis',anim:0,dead:false,
      x0:260, tx:function(sp){ return 260+sp*SPW; }};
   chip('FIND SPOT '+J.spotNo+' · TOP '+J.top,'amb');
@@ -349,7 +350,7 @@ function honkAnswer(a){   // a: 1 stop, 2 forward, 3 back
   if(!S||S.mode!=='honk'||performance.now()-S.askT<350+S.want*420-200) return;
   if(a===S.want){
     blip(true);
-    if(a===1){ S.mode='swap'; S.anim=0; $('ctl').className='off'; chip(J.type==='dis'?'TOP TAKES THE BOX':'TOP LOADS YOU','grn'); return; }
+    if(a===1){ S.mode='swap'; S.anim=0; keys.go=keys.back=false; $('ctl').className='off'; chip(J.type==='dis'?'TOP LIFTS THE BOX · HOLD':'TOP SETS THE BOX DOWN · HOLD','red'); return; }
     S.off+=(a===2?1:-1); S.x+=(a===2?10:-10);
   } else {
     miss('honk',100);
@@ -408,16 +409,30 @@ function drive(dt,canMove){
   else { var d=900*dt; S.v=Math.abs(S.v)<=d?0:S.v-Math.sign(S.v)*d; }
   S.x+=S.v*dt; if(S.x<-60){ S.x=-60; S.v=0; } if(S.x>S.len){ S.x=S.len; S.v=0; }
 }
+/* The top handler works facing the stack. It backs OUT across the lane, the UTR pulls in between it and the stack,
+   the top lifts the box off (or sets one on), the UTR drives off, and only then does the top drive back IN to the stack. */
 function stepRow(dt){
+  var mine=S.tops[0];
+  S.tops.forEach(function(t){
+    var want=(Math.abs(S.x-S.tx(t.spot))<430)?1:0; if(t.ok&&S.mode==='stow') want=0;
+    if(t.out<want) t.out=Math.min(1,t.out+dt/.9); else if(t.out>want) t.out=Math.max(0,t.out-dt/1.0);
+  });
   if(S.mode==='drive'){
     drive(dt,true);
     var near=null; S.tops.forEach(function(t){ if(Math.abs(S.x-S.tx(t.spot))<26) near=t; });
-    if(near&&S.v===0){ S.stopT+=dt; if(S.stopT>.65){ S.stopT=0;
+    if(near&&S.v===0&&near.out>=1){ S.stopT+=dt; if(S.stopT>.65){ S.stopT=0;
       if(near.ok) honkStart();
       else if(!near.hit){ near.hit=true; miss('top',300); chip('WRONG TOP · YOURS IS '+J.top,'red'); } } }
     else S.stopT=0;
   } else if(S.mode==='swap'){
-    S.anim+=dt; if(S.anim>1.5){ S.loaded=(J.type==='load'); S.mode='done'; stepDone(); }
+    S.anim+=dt; if(S.anim>1.2){ if(J.type==='dis'){ mine.box=true; S.loaded=false; } else { mine.box=false; S.loaded=true; }
+      S.mode='leave'; $('ctl').className=''; chip(J.type==='dis'?'TOP HAS THE BOX · DRIVE OFF':'YOU ARE LOADED · DRIVE OFF','grn'); blip(true); }
+  } else if(S.mode==='leave'){
+    drive(dt,true);
+    if(S.x>S.tx(mine.spot)+170){ S.mode='stow'; chip(J.type==='dis'?'TOP PUTS THE BOX IN THE STACK':'TOP GOES BACK IN','amb'); }
+  } else if(S.mode==='stow'){
+    drive(dt,true);
+    if(mine.out<=0){ mine.box=false; S.mode='done'; stepDone(); }
   }
 }
 function stepWharf(dt){
@@ -508,14 +523,17 @@ function drawRow(){
     for(var t=0;t<3;t++){ cbox(x-38,20+t*29,76,25,COL[(i*7+t*3+J.row.charCodeAt(0))%8],5); }
     cx.strokeStyle='#ffffff38'; cx.lineWidth=1.2; cx.strokeRect(x-40,116,80,50);
     var mineSpot=(i===J.spot);
-    txt(String(J.blk.n+i),x,257,18,mineSpot?'#ffe08a':'#eef1f4'); }
+    txt(String(J.blk.n+i),x,304,18,mineSpot?'#ffe08a':'#eef1f4'); }
   plate(J.row+'-'+J.blk.n,S.tx(0)-120,66,96,40,'#f6c945','#1a1608',30);
   plate('END OF ROW '+J.row,S.tx(n-1)+150,66,150,30,'#f6c945','#1a1608',18);
-  S.tops.forEach(function(t){ var x=S.tx(t.spot), y=140;
+  var swapping=S.mode==='swap', mine=S.tops[0];
+  truck(S.x,204,swapping?false:S.loaded);
+  S.tops.forEach(function(t){ var x=S.tx(t.spot), y=140+t.out*118;
+    if(t.box&&!(t.ok&&swapping)) cbox(x-46,y-57,92,22,COL[t.ok?0:(t.no%8)],5);
+    if(t.ok&&swapping){ var p=Math.min(1,S.anim/1.1); if(J.type==='load') p=1-p;      // p: 0 on the cart, 1 up on the spreader
+      var bx=(S.x-56)+((x-46)-(S.x-56))*p, by=191+((y-57)-191)*p; shadow(bx,by+4+p*4,92,22,2,.3); cbox(bx,by,92,22,COL[0],5); }
     tophandler(x,y,t.no,t.ok);
-    if(t.ok&&S.mode==='swap'){ var p=Math.min(1,S.anim/1.2), by=J.type==='dis'?(200-p*98):(102+p*98); shadow(S.x-56,by-6,92,22,2,.3); cbox(S.x-56,by-13,92,22,COL[0],5); }
   });
-  truck(S.x,204,S.mode==='swap'?false:S.loaded);
   cx.restore();
 }
 function drawWharf(){
