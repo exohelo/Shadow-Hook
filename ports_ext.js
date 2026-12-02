@@ -1652,3 +1652,18 @@
     "html #scr-mayday .md-ba .card-b>p.sub{font-size:18px!important;line-height:1.45!important;margin-bottom:14px!important}";
   (document.head || document.documentElement).appendChild(s);
 })();
+
+/* #adfreehide(dec1) — the "Ad-free · $2.99 a month" offer is hidden for now (not ready to sell it).
+   Anyone who already has ad-free still sees the box, so they can manage or cancel. To bring the offer back, delete this block. */
+(function () {
+  var s = document.createElement("style");
+  s.textContent = "#adfreeBox:has(#adfreeManage[hidden]){display:none!important}";
+  (document.head || document.documentElement).appendChild(s);
+  function hide() {
+    try {
+      var b = document.getElementById("adfreeBox"), m = document.getElementById("adfreeManage"); if (!b) return;
+      b.style.display = (m && !m.hidden) ? "" : "none"; // fallback for browsers without :has
+    } catch (e) {}
+  }
+  hide(); setInterval(hide, 2000);
+})();
