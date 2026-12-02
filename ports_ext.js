@@ -1731,3 +1731,13 @@
   }
   tick(); setInterval(tick, 20000);
 })();
+
+/* #crestfill(dec2) — the Christmas hook in the header is an app-icon picture: it carries its own dark rounded tile with a
+   margin around it, so inside the header's tile it read as a box in a box with a small hook. Crop the picture to its
+   inner tile and grow it to fill the header tile: one frame, bigger hook and hat. */
+(function () {
+  if (window.__crestFill) return; window.__crestFill = 1;
+  var s = document.createElement("style");
+  s.textContent = ".xm-hatwrap.xm-hasicon .xm-mjicon{clip-path:inset(11.5% round 21%);-webkit-clip-path:inset(11.5% round 21%);transform:scale(1.3);transform-origin:50% 50%;box-shadow:none}";
+  (document.head || document.documentElement).appendChild(s);
+})();
