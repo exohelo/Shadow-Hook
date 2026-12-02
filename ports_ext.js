@@ -1643,3 +1643,12 @@
   }
   add(); setInterval(add, 2500);
 })();
+
+/* #babig(dec1) — Mayday "Call Your BA" card: the paragraph was too small to read, and the flexing-arm picture is gone. */
+(function () {
+  var s = document.createElement("style");
+  s.textContent =
+    "html #scr-mayday .md-ba .md-arm{display:none!important}" +
+    "html #scr-mayday .md-ba .card-b>p.sub{font-size:18px!important;line-height:1.45!important;margin-bottom:14px!important}";
+  (document.head || document.documentElement).appendChild(s);
+})();
