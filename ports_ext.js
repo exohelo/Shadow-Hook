@@ -1667,3 +1667,46 @@
   }
   hide(); setInterval(hide, 2000);
 })();
+
+/* #calmresize(dec1) — the freeze alarms keep showing 45 to 326 font-size transitions running at once: dozens of rules
+   say "transition:.15s" (every property), so when text sizes shift across the page each element animates and the phone
+   re-lays the page on every frame. While the screen is resizing (keyboard, toolbar, rotate), just after the app comes
+   back to the front, and for the first seconds after it opens, transitions finish instantly. Every transitionend
+   listener in the app has a timer behind it, so nothing waits on these. */
+(function () {
+  if (window.__calmResize) return; window.__calmResize = 1;
+  var root = document.documentElement, t = 0;
+  var s = document.createElement("style");
+  s.textContent = "html.shk-calm *,html.shk-calm *::before,html.shk-calm *::after{transition-duration:0s!important;transition-delay:0s!important}";
+  (document.head || root).appendChild(s);
+  function calm(ms) { root.classList.add("shk-calm"); clearTimeout(t); t = setTimeout(function () { root.classList.remove("shk-calm"); }, ms); }
+  calm(6000);
+  window.addEventListener("resize", function () { calm(450); }, { passive: true });
+  window.addEventListener("orientationchange", function () { calm(900); }, { passive: true });
+  window.addEventListener("pageshow", function () { calm(900); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) calm(900); });
+  if (window.visualViewport) { try { window.visualViewport.addEventListener("resize", function () { calm(450); }, { passive: true }); } catch (e) {} }
+})();
+
+/* #freezequiet(dec1) — a phone that parks the app in the background stops its timers, and the watchdog reads the gap
+   as a freeze. Six of last week's 35 freeze alarms fired right after the app lost focus. A freeze report is dropped
+   when the app is hidden, has just been hidden, or came back to the front less than 3 seconds ago. */
+(function () {
+  if (window.__freezeQuiet) return; window.__freezeQuiet = 1;
+  var hid = 0, shown = 0, blur = 0;   /* blur alone is only a 3 s window: tapping into a game or the music frame blurs the window too */
+  function h() { hid = Date.now(); } function v() { shown = Date.now(); }
+  window.addEventListener("blur", function () { blur = Date.now(); }, true); window.addEventListener("pagehide", h, true);
+  window.addEventListener("pageshow", v, true);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) h(); else v(); }, true);
+  function wrap() {
+    var f = window.shkAlert; if (typeof f !== "function" || f.__fq) return;
+    var g = function (where) {
+      try {
+        if (where === "freeze") { var n = Date.now(); if (document.hidden || hid > shown || n - hid < 3000 || n - shown < 3000 || n - blur < 3000) return; }
+      } catch (e) {}
+      return f.apply(this, arguments);
+    };
+    g.__fq = 1; window.shkAlert = g;
+  }
+  wrap(); var k = setInterval(function () { wrap(); }, 1500); setTimeout(function () { clearInterval(k); }, 60000);
+})();
