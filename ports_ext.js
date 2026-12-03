@@ -1767,3 +1767,40 @@
   }, true);
   window.addEventListener("resize", function () { fit(document.getElementById("scSay")); });
 })();
+
+/* #classb(dec2) — the 97 casuals moving to Class B (ILWU Local 13 Bulletin #72-26, registration Thu Dec 10 2026) come off the
+   hours race: the built-in list, the live member hours, the letter standings and the casual count. They keep their app accounts.
+   The server keeps the record (class_b_moves) and no longer takes their hours pushes. Call stepping (ACTIVE) is left alone:
+   they are still casuals on the board until they register. */
+(function () {
+  if (window.__classB) return; window.__classB = 1;
+  var OUT = {}; ["H4904","E4946","Z4865","Z4923","W4916","W4945","V4948","J4946","H4932","Y4717","J4930","B4858","D4660","S4945","K4885","K4934","M4897","Y4556","P4862","F4878","I4925","H4938","G4950","J4939","O4905","M4874","K4939","O4879","W4845","Y4835","F4903","J4879","O4922","Z4838","G4889","Z4882","V4867","M4906","K4883","E4871","O4940","L4926","F4887","Y4731","T4915","P4946","N4825","I4947","T4933","I4847","E4958","K4949","F4914","G4903","W4571","B4954","Z4950","M4916","K4054","X4882","Q4749","Q4886","M4946","X4953","M4936","B4909","T4593","C4892","T4896","P4914","L4840","J4933","E4900","O4933","O4510","Y4916","Z4881","V4870","O4948","X4914","A4950","I4912","P4922","K4898","J4922","X4925","F4870","S4912","R4946","L4908","R4672","Y4907","F4865","X4855","L4823","S4948","K4901"].forEach(function (c) { OUT[c] = 1; });
+  function prune() {
+    try {
+      if (typeof RACE_LIST === "undefined" || !RACE_LIST.length) return false;
+      for (var i = RACE_LIST.length - 1; i >= 0; i--) if (OUT[RACE_LIST[i][0]]) RACE_LIST.splice(i, 1);
+      Object.keys(RACE_IDX).forEach(function (k) { delete RACE_IDX[k]; });
+      RACE_LIST.forEach(function (x, i) { RACE_IDX[x[0]] = i; });
+      Object.keys(LETTER_STAND).forEach(function (L) {
+        var a = LETTER_STAND[L]; for (var j = a.length - 1; j >= 0; j--) if (OUT[a[j][0]]) a.splice(j, 1);
+      });
+      try { if (typeof RACE_PACE === "object" && RACE_PACE && RACE_PACE.gain) Object.keys(OUT).forEach(function (c) { delete RACE_PACE.gain[c]; }); } catch (e) {}
+      document.querySelectorAll(".casual-count").forEach(function (el) { el.textContent = RACE_LIST.length.toLocaleString(); });
+      return true;
+    } catch (e) { return false; }
+  }
+  function dropLive() { try { var lv = window.RACE_LIVE || {}; Object.keys(OUT).forEach(function (c) { delete lv[c]; }); } catch (e) {} }
+  function wrap() {
+    if (typeof window.raceLiveRebuild !== "function" || window.raceLiveRebuild.__cb) return;
+    var orig = window.raceLiveRebuild;
+    var w = function () { dropLive(); return orig.apply(this, arguments); };
+    w.__cb = 1; window.raceLiveRebuild = w;
+  }
+  function go() {
+    if (!prune()) return setTimeout(go, 400);
+    wrap(); dropLive();
+    try { window.raceLiveRebuild(); } catch (e) {}
+    try { window.updateRace(); } catch (e) {}
+  }
+  go();
+})();
