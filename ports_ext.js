@@ -1804,3 +1804,23 @@
   }
   go();
 })();
+
+/* #classbtag(dec2) — the Class B picks are made (Bulletin #72-26), so the projection lines on the hours race come off: no
+   "TOP 100 · REGISTRATION OFFERS", "ALMOST SURE TO REACH" or "LIKELY REACH" lines and no zone shading. The 13 casuals who
+   ranked inside the picked group but are not on the bulletin get a small "NOT MOVING ON" tag beside their card number. */
+(function () {
+  if (window.__classBTag) return; window.__classBTag = 1;
+  var NOMOVE = {}; ["N1043","C4464","O4285","N4449","C4683","L4696","J4684","J3016","Z4573","E4838","I4401","Q4225","L4833"].forEach(function (c) { NOMOVE[c] = 1; });
+  var s = document.createElement("style");
+  s.textContent = ".race-list li[data-nomove] .rid:after{content:'NOT MOVING ON';display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 7px;border-radius:99px;" +
+    "border:1px solid rgba(214,108,96,.65);background:rgba(214,108,96,.14);color:#e08a7e;font-family:Inter,system-ui,sans-serif;font-size:9px;font-weight:700;letter-spacing:.08em;line-height:1.3}";
+  (document.head || document.documentElement).appendChild(s);
+  function tag(idTx) { var c = (String(idTx).match(/^[A-Z]\d{2,5}/) || [])[0]; return c && NOMOVE[c] ? ' data-nomove="1"' : ""; }
+  tag.__cbt = 1;
+  function go() {
+    if (typeof window.raceCutAttr !== "function") return setTimeout(go, 400);
+    if (!window.raceCutAttr.__cbt) window.raceCutAttr = tag;
+    try { window.updateRace(); } catch (e) {}
+  }
+  go();
+})();
