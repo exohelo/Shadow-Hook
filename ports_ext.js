@@ -161,7 +161,7 @@
             if (r && r.error && /row-level security|42501/i.test(String(r.error.message || r.error.code || "")) && window.SB) {
               window.SB.rpc("my_wire_ban").then(function (x) {
                 if (!x || x.error || !x.data) return;
-                try { typeof toast === "function" && toast("🚫 You lost access to marking for a week."); } catch (e) {}
+                try { var u = String(x.data), d = new Date(u), msg = (/infinity/i.test(u) || isNaN(d) || d.getFullYear() > 2100) ? "🚫 You lost access to marking until the Keymaster lifts it." : "🚫 You lost access to marking until " + d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + "."; typeof toast === "function" && toast(msg); } catch (e) {}
                 try {
                   var L = window.LW_ROWS || {}, mine = [].concat(rows || []);
                   Object.keys(L).forEach(function (k) { L[k] = (L[k] || []).filter(function (x) { return !(x && x.local && mine.some(function (m) { return m && m.pos === x.pos; })); }); });
@@ -1823,4 +1823,90 @@
     try { window.updateRace(); } catch (e) {}
   }
   go();
+})();
+
+/* #sheetshort(dec4) — the Keymaster's "won't square" flag added the Shorted column into each board's total. On the sheet,
+   Shorted sits beside the total, not inside it (Hold 90 early + 128 MO + 115 MRO = 333; the 369 shorted are extra), so every
+   sheet with shorted jobs was flagged. A board now only flags when its columns minus Shorted still miss its total. */
+(function () {
+  if (window.__sheetShort) return; window.__sheetShort = 1;
+  var COLS = ["early", "mo", "eo", "mro", "ro", "lm"];
+  function num(v) { var n = Number(v); return isFinite(n) ? n : null; }
+  function cols(r) { var s = 0, seen = false; COLS.forEach(function (c) { var n = num(r[c]); if (n != null) { s += n; seen = true; } }); return seen ? s : null; }
+  function clean(d) {
+    try {
+      if (!d || typeof d !== "object" || !Array.isArray(d._chk)) return;
+      var keep = d._chk.filter(function (c) {
+        if (!c || !c.b || c.b.indexOf("__") === 0) return true;
+        var r = d.boards && d.boards[c.b]; if (!r) return true;
+        var cs = cols(r), t = num(r.total);
+        return !(cs != null && t != null && cs === t);
+      });
+      if (keep.length) d._chk = keep;
+      else { delete d._chk; if (!d._fx) delete d._fxwarn; }
+    } catch (e) {}
+  }
+  function wrap() {
+    var f = window._shRepairPart;
+    if (typeof f !== "function") return false;
+    if (!f.__ss) { var g = function (d) { var r = f.apply(this, arguments); clean(d); return r; }; g.__ss = 1; window._shRepairPart = g; }
+    try {
+      var D = typeof DISPATCH_DATA !== "undefined" ? DISPATCH_DATA : null;
+      if (D) Object.keys(D).forEach(function (k) { var d = D[k]; clean(d); if (d && d.early) clean(d.early); });
+    } catch (e) {}
+    return true;
+  }
+  (function go(n) { if (!wrap() && n < 40) setTimeout(function () { go(n + 1); }, 500); })(0);
+})();
+
+/* #notextanim(dec4) — freeze reports keep showing dozens of font-size and letter-spacing transitions at once (52 + 23 in one,
+   107 animations running): when text sizes shift (text size setting, fonts landing, in-app browsers resizing) every
+   affected element animated its text size and the phone re-laid the page each frame. No stylesheet asks for those on
+   purpose, so any transition of font-size, letter-spacing, line-height or word-spacing now jumps straight to its end. */
+(function () {
+  if (window.__noTextAnim) return; window.__noTextAnim = 1;
+  var TEXT = { "font-size": 1, "letter-spacing": 1, "line-height": 1, "word-spacing": 1 };
+  document.addEventListener("transitionrun", function (e) {
+    try {
+      if (!TEXT[e.propertyName] || !e.target || !e.target.getAnimations) return;
+      e.target.getAnimations().forEach(function (a) { if (a.transitionProperty === e.propertyName) a.finish(); });
+    } catch (x) {}
+  }, true);
+})();
+
+/* #dpgallite(dec4) — the Dispatch Post photo gallery animated every tile in at once (27 at a time in one report, re-run on
+   each refresh). Only the first 8 tiles animate in now; the rest just appear. */
+(function () {
+  if (window.__dpGalLite) return; window.__dpGalLite = 1;
+  var s = document.createElement("style");
+  s.textContent = ".dp-ct.in:nth-child(n+9){animation:none!important;opacity:1!important;transform:none!important}";
+  (document.head || document.documentElement).appendChild(s);
+})();
+
+/* #docketsidle(dec4) — the docket list was rebuilt (31 to 67 dockets, 1 to 7 s of work) while the member was on another
+   screen: at startup, on every sync, on photo repair. While the Dockets screen is off, the rebuild waits and runs once
+   when the member opens Dockets. Nothing else reads the list's markup; totals and the ledger read the dockets themselves. */
+(function () {
+  if (window.__docketsIdle) return; window.__docketsIdle = 1;
+  var dirty = false;
+  function scr() { return document.getElementById("scr-dockets"); }
+  function hidden() { var s = scr(); return !!(s && !s.classList.contains("on")); }
+  function wrap() {
+    var f = window.renderDocketsNow;
+    if (typeof f !== "function") return false;
+    if (f.__di) return true;
+    var g = function () {
+      if (hidden() && document.getElementById("docketList") && document.getElementById("docketList").childElementCount) { dirty = true; return; }
+      dirty = false; return f.apply(this, arguments);
+    };
+    g.__di = 1; window.renderDocketsNow = g;
+    var s = scr();
+    if (s) try {
+      new MutationObserver(function () {
+        if (dirty && !hidden()) { dirty = false; (window.requestAnimationFrame || setTimeout)(function () { try { f(); } catch (e) {} }); }
+      }).observe(s, { attributes: true, attributeFilter: ["class"] });
+    } catch (e) {}
+    return true;
+  }
+  (function go(n) { if (!wrap() && n < 40) setTimeout(function () { go(n + 1); }, 500); })(0);
 })();
