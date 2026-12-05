@@ -1910,3 +1910,28 @@
   }
   (function go(n) { if (!wrap() && n < 40) setTimeout(function () { go(n + 1); }, 500); })(0);
 })();
+
+/* #dmonce(dec4) — a direct message rang twice on a computer with the app open: once from the server's push (tag
+   "shk-dm-<message>") and once from the open app itself (tag "shadowhook-dm-<sender>"). Different tags, so the system
+   showed both. On a device that has push alerts switched on, the open app now leaves DM alerts to the push. Devices
+   without push (alerts blocked or not set up) still get the in-app alert. */
+(function () {
+  if (window.__dmOnce) return; window.__dmOnce = 1;
+  var hasPush = false;
+  try {
+    navigator.serviceWorker && navigator.serviceWorker.ready.then(function (r) { return r.pushManager && r.pushManager.getSubscription(); })
+      .then(function (s) { hasPush = !!s; }).catch(function () {});
+  } catch (e) {}
+  function wrap() {
+    var f = window.alertFire;
+    if (typeof f !== "function") return false;
+    if (f.__dm1) return true;
+    var g = function (kind, o) {
+      try { if (kind === "dm" && hasPush && o && /^shadowhook-dm-/.test(String(o.tag || ""))) return false; } catch (e) {}
+      return f.apply(this, arguments);
+    };
+    g.__dm1 = 1; window.alertFire = g;
+    return true;
+  }
+  (function go(n) { if (!wrap() && n < 120) setTimeout(function () { go(n + 1); }, 1000); })(0);
+})();
