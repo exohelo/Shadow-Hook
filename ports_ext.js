@@ -2019,3 +2019,8 @@
   }
   (function go(n) { if (!wrap() && n < 40) setTimeout(function () { go(n + 1); }, 500); })(0);
 })();
+
+/* #xmasdraw(dec4) — the Christmas raffle's own draw screen (xmas_draw.js): pine wreath, lights, tree, snowman, snow, Santa's
+   sleigh during the roll. It takes over the app's draw screen only for the raffle with design 'xmas-ice'.
+   Preview on this phone: add ?drawpreview=1 to the address. */
+(function () { if (document.querySelector('script[src*="xmas_draw.js"]')) return; var sc = document.createElement("script"); sc.src = "xmas_draw.js?v=dec4b"; sc.defer = true; (document.head || document.documentElement).appendChild(sc); })();
