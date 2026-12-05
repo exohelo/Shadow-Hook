@@ -44,12 +44,13 @@
       "#xdDraw .xd-pine{position:absolute;inset:-2%;background:#04101f url(" + ART.pine + ") center/cover no-repeat;filter:saturate(1.1) brightness(.85)}",
       "#xdDraw .xd-sky{position:absolute;inset:0;background:radial-gradient(60% 42% at 50% 46%,rgba(6,20,42,.92) 0,rgba(6,20,42,.72) 45%,rgba(4,12,26,.25) 75%,transparent 100%),linear-gradient(180deg,rgba(3,10,24,.55),rgba(3,10,24,0) 30%,rgba(3,10,24,0) 70%,rgba(3,10,24,.6))}",
       /* the string of lights */
-      "#xdDraw .xd-lights{position:absolute;left:-3%;right:-3%;top:-1.5%;height:0;padding-bottom:17.6%;z-index:3;pointer-events:none}",
-      "#xdDraw .xd-lights img{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen}",
-      "#xdDraw .xd-lights i{position:absolute;width:9%;height:54%;margin:-27% 0 0 -4.5%;border-radius:50%;mix-blend-mode:screen;opacity:.75;animation:xdTw 1.6s ease-in-out infinite}",
+      "#xdDraw .xd-lights{position:absolute;left:0;right:0;top:-6px;height:var(--lh);z-index:3;display:flex;justify-content:center;overflow:hidden;mix-blend-mode:screen;pointer-events:none}",
+      "#xdDraw .xd-ls{position:relative;flex:none;width:calc(var(--lh) * 6);height:var(--lh)}",
+      "#xdDraw .xd-ls img{position:absolute;inset:0;width:100%;height:100%}",
+      "#xdDraw .xd-ls i{position:absolute;width:9%;height:54%;margin:-27% 0 0 -4.5%;border-radius:50%;opacity:.75;animation:xdTw 1.6s ease-in-out infinite}",
       "@keyframes xdTw{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:.15;transform:scale(.7)}}",
       /* two ornaments hanging from the lights */
-      "#xdDraw .xd-orn{position:absolute;top:0;z-index:2;width:46px;transform-origin:50% 0;animation:xdSway 4s ease-in-out infinite;pointer-events:none}",
+      "#xdDraw .xd-orn{position:absolute;top:calc(var(--lh) * .45);z-index:2;width:46px;transform-origin:50% 0;animation:xdSway 4s ease-in-out infinite;pointer-events:none}",
       "#xdDraw .xd-orn:before{content:'';position:absolute;left:50%;top:0;width:1px;height:var(--h);background:linear-gradient(#d9c58a,#8a6a2a)}",
       "#xdDraw .xd-orn img{position:absolute;left:0;top:var(--h);width:46px;mix-blend-mode:screen}",
       "@keyframes xdSway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}",
@@ -58,7 +59,7 @@
       "#xdDraw .xd-snow i{position:absolute;top:-3vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,rgba(255,255,255,.7) 55%,transparent 70%);opacity:var(--o);animation:xdFall var(--d) linear var(--dl) infinite}",
       "@keyframes xdFall{to{transform:translate3d(var(--w),106vh,0)}}",
       /* ground, snowman, tree */
-      "#xdDraw .xd-ground{position:absolute;left:0;right:0;bottom:0;height:18vh;z-index:2;pointer-events:none}",
+      "#xdDraw .xd-ground{position:absolute;left:0;bottom:0;width:100%;height:18vh;z-index:2;pointer-events:none}",
       "#xdDraw .xd-man{position:absolute;left:2%;bottom:6vh;width:min(26vw,120px);z-index:3;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}",
       "#xdDraw .xd-man .arm{transform-origin:62px 92px;animation:xdWave 1.8s ease-in-out infinite}",
       "@keyframes xdWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}",
@@ -134,10 +135,14 @@
     return h;
   }
   function lightsHTML() {
-    var dots = BULBS.map(function (b, i) {
-      return '<i style="left:' + (b[0] * 100) + '%;top:' + (b[1] * 100) + '%;background:radial-gradient(circle,' + GLOW[i] + ' 0,' + GLOW[i] + '66 30%,transparent 68%);animation-delay:' + (i % 2 ? "-.8s" : "0s") + '"></i>';
-    }).join("");
-    return '<div class="xd-lights"><img src="' + ART.lights + '" alt="">' + dots + "</div>";
+    var W = Math.max(320, window.innerWidth || 400), H = Math.round(Math.min(120, Math.max(64, W * 0.2)));
+    var n = Math.max(1, Math.ceil(W / (H * 6)) + (W > H * 6 ? 1 : 0)), tiles = "";
+    for (var t = 0; t < n; t++) {
+      tiles += '<div class="xd-ls"><img src="' + ART.lights + '" alt="">' + BULBS.map(function (b, i) {
+        return '<i style="left:' + (b[0] * 100) + '%;top:' + (b[1] * 100) + '%;background:radial-gradient(circle,' + GLOW[i] + ' 0,' + GLOW[i] + '66 30%,transparent 68%);animation-delay:' + ((i + t) % 2 ? "-.8s" : "0s") + '"></i>';
+      }).join("") + "</div>";
+    }
+    return '<div class="xd-lights">' + tiles + "</div>";
   }
 
   function reveal(r, mine, winOnly, preview) {
@@ -148,7 +153,7 @@
     var isMe = !!(!preview && window.__shkUid && r.winner_id && window.__shkUid === r.winner_id) || preview === "me";
     var wh = String(r.winner_handle || "—"), total = +r.total_at_draw || 0, pick = +r.winner_ticket || 0;
     var ov = document.createElement("div");
-    ov.id = "xdDraw"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "The raffle draw");
+    ov.id = "xdDraw"; ov.style.setProperty("--lh", Math.round(Math.min(120, Math.max(64, (window.innerWidth || 400) * 0.2))) + "px"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "The raffle draw");
     ov.innerHTML =
       '<div class="xd-pine"></div><div class="xd-sky"></div>' +
       '<img class="xd-sleigh" src="' + ART.sleigh + '" alt="">' +
