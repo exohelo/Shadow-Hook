@@ -2024,3 +2024,30 @@
    sleigh during the roll. It takes over the app's draw screen only for the raffle with design 'xmas-ice'.
    Preview on this phone: add ?drawpreview=1 to the address. */
 (function () { if (document.querySelector('script[src*="xmas_draw.js"]')) return; var sc = document.createElement("script"); sc.src = "xmas_draw.js?v=dec4c"; sc.defer = true; (document.head || document.documentElement).appendChild(sc); })();
+
+/* #marksfix(dec4) — achievements audit.
+   · Council Voice ("voted") now comes from a real vote at the Chamber table (a motion or a poll), not from an RSVP: the
+     phone checks the seat holder's own votes once after sign-in and again a few seconds after a vote button is tapped.
+   · Achievement names no longer get cut off mid-word ("JOINED THE ORDER", "4 WKS STRAIGHT", …): the tile grows to fit. */
+(function () {
+  if (window.__marksFix) return; window.__marksFix = 1;
+  var s = document.createElement("style");
+  s.textContent = ".badge{height:auto!important;min-height:112px}.badge .n{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important}";
+  (document.head || document.documentElement).appendChild(s);
+  var busy = false;
+  function check() {
+    if (busy || !window.SB || !window.__shkUid || typeof tallyGet !== "function" || typeof unlockBadge !== "function" || typeof bixLate !== "function") return;
+    if (tallyGet("voted") >= 1) { try { unlockBadge(bixLate("Council Voice")); } catch (e) {} return; }
+    busy = true;
+    window.SB.from("sc_votes_all").select("motion_id", { count: "exact", head: true }).eq("uid", window.__shkUid)
+      .then(function (r) {
+        busy = false;
+        if (r && !r.error && r.count > 0) { try { tallyAdd("voted", r.count); unlockBadge(bixLate("Council Voice")); } catch (e) {} }
+      }, function () { busy = false; });
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest && e.target.closest("[data-scv]");
+    if (b) { setTimeout(check, 4000); setTimeout(check, 12000); }
+  }, true);
+  (function go(n) { if (window.SB && window.__shkUid && typeof bixLate === "function") { setTimeout(check, 3000); return; } if (n < 60) setTimeout(function () { go(n + 1); }, 1000); })(0);
+})();
