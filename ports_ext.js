@@ -1935,3 +1935,51 @@
   }
   (function go(n) { if (!wrap() && n < 120) setTimeout(function () { go(n + 1); }, 1000); })(0);
 })();
+
+/* #nomoverank(dec4) — the 13 casuals who keep declining Class B sat at #1–#13 on the hours race, so everyone else's number
+   was 13 too high. They stay at the top with their NOT MOVING ON tag but no number, and the count starts after them:
+   U4888 is #1 (gold), and every member's own number (the YOU row and its pin) drops by the decliners above them.
+   Works on both the global board and the squad board. */
+(function () {
+  if (window.__noMoveRank) return; window.__noMoveRank = 1;
+  var med = function (r) { return r === 1 ? "\u{1F947}" : r === 2 ? "\u{1F948}" : r === 3 ? "\u{1F949}" : "#" + r; };
+  var RMED = /<span class="rmed">[^<]*<\/span>/;
+  function setRank(html, r, isMe) {
+    var h = html.replace(RMED, '<span class="rmed">' + (r == null ? "—" : med(r)) + "</span>");
+    if (!isMe) h = h.replace(/^<li class="(podium)?"/, '<li class="' + (r != null && r <= 3 ? "podium" : "") + '"');
+    return h;
+  }
+  function fix(rows, pin) {
+    var out = [], skip = 0, meSkip = null;
+    for (var i = 0; i < rows.length; i++) {
+      var x = rows[i];
+      if (typeof x !== "string") { out.push(x); continue; }
+      var isMe = x.indexOf('class="me"') >= 0;
+      if (x.indexOf("data-nomove") >= 0 && !isMe) { out.push(setRank(x, null, false)); skip++; continue; }
+      if (isMe) meSkip = skip;
+      out.push(setRank(x, i + 1 - skip, isMe));
+    }
+    if (pin && typeof pin === "string") {
+      var m = /<span class="rmed">#(\d+)<\/span>/.exec(pin);
+      if (m) { var n = +m[1] - (meSkip != null ? meSkip : skip); pin = setRank(pin, Math.max(1, n), true); }
+    }
+    return { rows: out, pin: pin };
+  }
+  function wrap() {
+    var f = window.lbScrollList;
+    if (typeof f !== "function") return false;
+    if (f.__nm) return true;
+    var g = function (ol, rows, pinHTML) {
+      try {
+        if (ol && (ol.id === "raceListGlobal" || ol.id === "raceListLetter") && Array.isArray(rows)) {
+          var r = fix(rows, pinHTML); return f.call(this, ol, r.rows, r.pin);
+        }
+      } catch (e) {}
+      return f.apply(this, arguments);
+    };
+    g.__nm = 1; window.lbScrollList = g;
+    try { window.updateRace && window.updateRace(); } catch (e) {}
+    return true;
+  }
+  (function go(n) { if (!wrap() && n < 40) setTimeout(function () { go(n + 1); }, 500); })(0);
+})();
