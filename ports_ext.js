@@ -1983,3 +1983,39 @@
   }
   (function go(n) { if (!wrap() && n < 40) setTimeout(function () { go(n + 1); }, 500); })(0);
 })();
+
+/* #nomoverank2(dec4) — the race header (GLOBAL RANK and the squad tile) still counted the 13 casuals who keep declining
+   Class B, so it read #186 while the board said #173. Both tiles now drop the decliners ranked above the member. */
+(function () {
+  if (window.__noMoveRank2) return; window.__noMoveRank2 = 1;
+  var NOMOVE = {}; ["N1043","C4464","O4285","N4449","C4683","L4696","J4684","J3016","Z4573","E4838","I4401","Q4225","L4833"].forEach(function (c) { NOMOVE[c] = 1; });
+  function above(list, myRank) {
+    var n = 0;
+    try { for (var i = 0; i < list.length && i < myRank - 1; i++) if (list[i] && NOMOVE[list[i][0]]) n++; } catch (e) {}
+    return n;
+  }
+  function fixTile(id, list) {
+    var el = document.getElementById(id); if (!el) return;
+    var m = /^#([\d,]+)$/.exec((el.textContent || "").trim()); if (!m) return;
+    var r = +m[1].replace(/,/g, "");
+    var me = typeof ACCT_ID === "string" ? ACCT_ID : "";
+    if (!r || NOMOVE[me]) return;
+    var mine = (list || []).filter(function (x) { return x && x[0] !== me; });
+    var cut = above(mine, r);
+    if (cut) el.textContent = "#" + Math.max(1, r - cut).toLocaleString();
+  }
+  function after() {
+    try { fixTile("rRank", typeof RACE_NOW !== "undefined" ? RACE_NOW : []); } catch (e) {}
+    try { var L = typeof ACCT_ID === "string" ? ACCT_ID[0] : ""; fixTile("rLetter", typeof LETTER_NOW !== "undefined" && LETTER_NOW[L] || []); } catch (e) {}
+  }
+  function wrap() {
+    var f = window.updateRace;
+    if (typeof f !== "function") return false;
+    if (f.__nm2) return true;
+    var g = function () { var r = f.apply(this, arguments); after(); return r; };
+    g.__nm2 = 1; window.updateRace = g;
+    try { g(); } catch (e) {}
+    return true;
+  }
+  (function go(n) { if (!wrap() && n < 40) setTimeout(function () { go(n + 1); }, 500); })(0);
+})();
