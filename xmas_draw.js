@@ -1,4 +1,4 @@
-/* The Shadow Hook — xmas_draw.js (dec4a)
+/* The Shadow Hook — xmas_draw.js (dec4c)
    The Christmas raffle's DRAW screen. The app's standard draw (rflReveal) was dressed for the October raffle: purple sky,
    green slime, bats, "SPOOKY RAFFLE", "THE BOX GOES TO". For a raffle with design 'xmas-ice' this takes over instead:
    · a pine wreath frames the screen (Midjourney art), a string of Christmas lights hangs across the top with its bulbs
@@ -67,7 +67,7 @@
       /* the sleigh */
       "#xdDraw .xd-sleigh{position:absolute;top:calc(var(--lh) * .8);left:0;width:min(66vw,280px);z-index:6;mix-blend-mode:screen;opacity:0;pointer-events:none}",
       "#xdDraw .xd-sleigh.go{animation:xdFly 5.2s cubic-bezier(.35,.1,.55,.9) forwards}",
-      "@keyframes xdFly{0%{opacity:0;transform:translate(-110%,40px) rotate(-6deg)}12%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(160vw,-60px) rotate(-10deg)}}",
+      "@keyframes xdFly{0%{opacity:0;transform:translate(110vw,40px) rotate(6deg)}12%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(-120%,-60px) rotate(10deg)}}",
       /* the card */
       "#xdDraw .xd-card{position:relative;z-index:5;width:100%;max-width:380px;padding:22px 18px 18px;border-radius:24px;background:linear-gradient(180deg,rgba(14,30,58,.82),rgba(8,18,38,.9));border:1.5px solid rgba(235,200,120,.55);box-shadow:0 0 0 5px rgba(8,18,38,.35),0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}",
       "#xdDraw .xd-card:before{content:'';position:absolute;left:14px;right:14px;top:-9px;height:18px;border-radius:12px;background:repeating-linear-gradient(-45deg,#d8202f 0 10px,#fff 10px 20px);box-shadow:0 3px 8px rgba(0,0,0,.4)}",
