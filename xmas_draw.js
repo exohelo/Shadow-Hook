@@ -50,9 +50,9 @@
       "#xdDraw .xd-ls i{position:absolute;width:9%;height:54%;margin:-27% 0 0 -4.5%;border-radius:50%;opacity:.75;animation:xdTw 1.6s ease-in-out infinite}",
       "@keyframes xdTw{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:.15;transform:scale(.7)}}",
       /* two ornaments hanging from the lights */
-      "#xdDraw .xd-orn{position:absolute;top:calc(var(--lh) * .45);z-index:2;width:46px;transform-origin:50% 0;animation:xdSway 4s ease-in-out infinite;pointer-events:none}",
+      "#xdDraw .xd-orn{position:absolute;top:calc(var(--lh) * .45);z-index:2;width:46px;height:calc(var(--h) + 60px);transform-origin:50% 0;animation:xdSway 4s ease-in-out infinite;mix-blend-mode:screen;pointer-events:none}",
       "#xdDraw .xd-orn:before{content:'';position:absolute;left:50%;top:0;width:1px;height:var(--h);background:linear-gradient(#d9c58a,#8a6a2a)}",
-      "#xdDraw .xd-orn img{position:absolute;left:0;top:var(--h);width:46px;mix-blend-mode:screen}",
+      "#xdDraw .xd-orn img{position:absolute;left:0;top:var(--h);width:46px}",
       "@keyframes xdSway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}",
       /* snow */
       "#xdDraw .xd-snow{position:absolute;inset:0;z-index:4;pointer-events:none}",
@@ -65,7 +65,7 @@
       "@keyframes xdWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}",
       "#xdDraw .xd-tree{position:absolute;right:-4%;bottom:3vh;width:min(36vw,170px);z-index:3;mix-blend-mode:screen;pointer-events:none}",
       /* the sleigh */
-      "#xdDraw .xd-sleigh{position:absolute;top:19%;left:0;width:min(70vw,330px);z-index:2;mix-blend-mode:screen;opacity:0;pointer-events:none}",
+      "#xdDraw .xd-sleigh{position:absolute;top:calc(var(--lh) * .8);left:0;width:min(66vw,280px);z-index:6;mix-blend-mode:screen;opacity:0;pointer-events:none}",
       "#xdDraw .xd-sleigh.go{animation:xdFly 5.2s cubic-bezier(.35,.1,.55,.9) forwards}",
       "@keyframes xdFly{0%{opacity:0;transform:translate(-110%,40px) rotate(-6deg)}12%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(160vw,-60px) rotate(-10deg)}}",
       /* the card */
@@ -81,8 +81,9 @@
       "#xdDraw .xd-drum.land{border-color:#f2cf7c;box-shadow:0 0 34px rgba(242,207,124,.6),inset 0 0 26px rgba(0,0,0,.5);animation:xdPop .5s cubic-bezier(.2,1.6,.4,1)}",
       "#xdDraw .xd-drum.land .n{color:#ffe7a6;text-shadow:0 0 16px rgba(255,210,110,.7)}",
       "@keyframes xdPop{0%{transform:scale(.88)}100%{transform:scale(1)}}",
-      "#xdDraw .xd-who{opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s;margin-top:16px}",
-      "#xdDraw .xd-who.in{opacity:1;transform:none}",
+      "#xdDraw .xd-who{display:none;margin-top:16px}",
+      "#xdDraw .xd-who.in{display:block;animation:xdIn .6s ease-out both}",
+      "@keyframes xdIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}",
       "#xdDraw .xd-who .lbl{font:700 11px Inter,sans-serif;letter-spacing:.2em;color:#9fd8ff}",
       "#xdDraw .xd-who .nm{font:400 40px/1.05 'Bebas Neue',Anton,sans-serif;letter-spacing:.04em;color:#ffe7a6;margin:6px 0 4px;word-break:break-all;text-shadow:0 0 18px rgba(255,210,110,.55)}",
       "#xdDraw .xd-who .nm.long{font-size:30px}",
@@ -90,8 +91,8 @@
       "#xdDraw .xd-who .tk b{color:#ffe7a6}",
       "#xdDraw .xd-you{display:inline-block;margin-top:10px;padding:6px 16px;border-radius:99px;font:800 14px Inter,sans-serif;letter-spacing:.14em;color:#fff;background:repeating-linear-gradient(-45deg,#d8202f 0 10px,#b3121f 10px 20px);box-shadow:0 0 18px rgba(216,32,47,.6);animation:xdPop .6s cubic-bezier(.2,1.6,.4,1)}",
       "#xdDraw .xd-me{margin-top:10px;padding:9px 12px;border-radius:12px;font:500 12.5px/1.4 Inter,sans-serif;color:#d7e6f7;background:rgba(159,216,255,.08);border:1px solid rgba(159,216,255,.22)}",
-      "#xdDraw .xd-acts{display:grid;gap:8px;margin-top:16px;opacity:0;transition:opacity .5s}",
-      "#xdDraw .xd-acts.in{opacity:1}",
+      "#xdDraw .xd-acts{display:none;gap:8px;margin-top:16px}",
+      "#xdDraw .xd-acts.in{display:grid;animation:xdIn .5s ease-out both}",
       "#xdDraw .xd-go{padding:13px;border:0;border-radius:14px;font:800 13px Inter,sans-serif;letter-spacing:.14em;color:#fff;background:linear-gradient(180deg,#e2283a,#a50f1c);box-shadow:0 4px 0 #6d0811,0 8px 18px rgba(216,32,47,.35);cursor:pointer}",
       "#xdDraw .xd-x{padding:11px;border-radius:14px;font:700 12px Inter,sans-serif;letter-spacing:.14em;color:#cfe0f3;background:transparent;border:1px solid rgba(207,224,243,.35);cursor:pointer}",
       "#xdDraw .xd-fx{position:absolute;inset:0;z-index:6;pointer-events:none}",
