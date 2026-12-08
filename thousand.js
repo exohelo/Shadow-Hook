@@ -96,3 +96,5 @@
 /* dec8: Set Your Hours on the Book — example stub (Experience Hours + last day of the Pay Period, not the Issue Date). */
 (function(){ if (document.querySelector('script[src^="stub_help.js"]')) return;
   var s=document.createElement('script'); s.src='stub_help.js?v=dec8a'; s.defer=true; document.head.appendChild(s); })();
+/* dec8: Board's HOLIDAY AHEAD card shows the member's own holiday pay */
+(function(){ if (document.querySelector('script[src^="holiday_pay.js"]')) return; var s=document.createElement('script'); s.src='holiday_pay.js?v=dec8a'; s.defer=true; document.head.appendChild(s); })();
