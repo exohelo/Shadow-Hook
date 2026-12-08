@@ -6,7 +6,8 @@
    and its partner on the right reads "Next dispatch ▶" once you've gone back. Styles only: the app's own
    buttons (.dp-rm-foot .pv / .nx) and their taps are unchanged. Loaded by thousand.js.
    dec8b: the same button on the dispatch card itself in The Hall ("See the last dispatch · TUE DAY"), so the last
-   board is one tap away. It opens the post and steps back one board, exactly as a member would by hand. */
+   board is one tap away. It opens the post and steps back one board, exactly as a member would by hand.
+   dec8c: it sits right under the card's title row, above the countdown. */
 (function () {
   if (window.__boardNav) return; window.__boardNav = 1;
   var css = document.createElement("style");
@@ -35,7 +36,7 @@
       "background:color-mix(in srgb,var(--dp-acc,#b8752f) 10%,#fff);color:#2a2338;box-shadow:0 1px 6px rgba(40,30,80,.12)}";
   css.textContent +=
     /* the button on the outside of the dispatch card */
-    "#dpPost .bn-last{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 2px;min-height:52px;padding:8px 14px;" +
+    "#dpPost .bn-last{display:flex;align-items:center;gap:10px;width:100%;margin:2px 0 12px;min-height:52px;padding:8px 14px;" +
       "border-radius:14px;border:1.5px solid color-mix(in srgb,var(--dp-acc,#eeb46b) 70%,transparent);" +
       "background:color-mix(in srgb,var(--dp-acc,#eeb46b) 13%,var(--plate,#14101f));color:var(--bone,#e9e2d4);" +
       "box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;touch-action:manipulation}" +
@@ -82,9 +83,11 @@
       b = document.createElement("button");
       b.type = "button"; b.className = "bn-last";
       b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); openLast(document.getElementById("dpPost") || post); });
-      var tap = post.querySelector(".dp-tap");
-      if (tap && tap.parentNode) tap.parentNode.insertBefore(b, tap); else post.appendChild(b);
     }
+    /* dec8c: right under the title row (TUESDAY NIGHTSIDE · RULES), above the countdown */
+    var head = post.querySelector(".dp-head");
+    if (head && head.parentNode) { if (head.nextElementSibling !== b) head.parentNode.insertBefore(b, head.nextSibling); }
+    else if (!b.parentNode) { var tap = post.querySelector(".dp-tap"); if (tap && tap.parentNode) tap.parentNode.insertBefore(b, tap); else post.appendChild(b); }
     if (b.getAttribute("data-l") !== lbl) {
       b.setAttribute("data-l", lbl);
       b.setAttribute("aria-label", "See the last dispatch: " + lbl);
