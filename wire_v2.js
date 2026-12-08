@@ -1,6 +1,6 @@
 /* wire_v2.js — #wirev2 (oct 30). THE WIRE'S CALL, for everyone. The rebuilt engine runs on the server
    (wire_call_v2 / wire_call_v2_log): no call until the PMA sheet and the hall's forecast are both in, re-computed as
-   fresher numbers land, LOCKED at 6:30 AM / 4:30 PM and never moved, graded against the end card.
+   fresher numbers land, FINAL at 5:30 AM / 3:30 PM (dec8), still updated if new sheets land before dispatch, graded against the end card.
    index.html still paints the IN TRAINING label (km_flags.wire_call_on stays false so the old bot can't post);
    this file paints over it with the v2 call: the stop letter in the big slot, the band · letters · start card · lock
    under it, the inputs, and the last six graded boards. Polls every 60 s; nothing here writes anything.
@@ -34,6 +34,9 @@
   function esc(s){ return String(s==null?'':s).replace(/[&<>]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
   function lbl(k){ var d=new Date(k.slice(0,10)+'T12:00:00'); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()+' '+(k.slice(-2)==='AM'?'day':'night'); }
   function flexOf(k){ return new Date(k.slice(0,10)+'T'+(k.slice(-2)==='AM'?'06:30':'16:30')+':00'); }
+  /* #dec8(final330): the call goes final an hour before dispatch (5:30 AM / 3:30 PM) and still updates if new sheets land before dispatch */
+  function finalOf(k){ return new Date(k.slice(0,10)+'T'+(k.slice(-2)==='AM'?'05:30':'15:30')+':00'); }
+  function finalTxt(k){ return k.slice(-2)==='AM'?'5:30 AM':'3:30 PM'; }
   function when(x){ var d=new Date(x); var h=d.getHours(),m=d.getMinutes(); return (h%12||12)+':'+(m<10?'0':'')+m+(h<12?'a':'p'); }
   /* the board that's running stays on the Wire until its dispatch is over (day ~9:40, night ~7:00): the morning board
      until 10:00, the night board until 7:30 PM, then the next one. Switching at the flex hid the live board's call. */
@@ -60,7 +63,7 @@
     var g=done.length?'<div class="v2g">'+done.map(function(r){ var m=Math.abs(Math.round(+r.locked_letters)-r.actual_moved);   /* graded on the letters people saw: called A, landed B = 1 off = ✓ */ return '<span>'+lbl(r.k).replace(/^\w+ /,'')+' <b>'+(+r.locked_letters).toFixed(0)+'\u2192'+r.actual_moved+'</b> <i class="'+(m<=1?'ok':m<=2?'':'bad')+'">'+(m<=1?'\u2713':'\u00B1'+m.toFixed(0))+'</i></span>'; }).join('')+'</div>':'';
     if(!up){
       ps.innerHTML='<span '+mark+'="1">\u2014</span>';
-      mv.innerHTML='<span '+mark+'="1"><span class="v2b">WAITING ON THE SHEETS</span><span class="v2i">The call for '+esc(lbl(key))+' lands a few minutes after dispatch ends, once PMA\u2019s sheet and the hall line\u2019s end card are in. It sharpens with the hall\u2019s final, locks at '+(key.slice(-2)==='AM'?'6:30 AM':'4:30 PM')+' and doesn\u2019t move after.</span>'+g+'</span>';
+      mv.innerHTML='<span '+mark+'="1"><span class="v2b">WAITING ON THE SHEETS</span><span class="v2i">The call for '+esc(lbl(key))+' lands a few minutes after dispatch ends, once PMA\u2019s sheet and the hall line\u2019s end card are in. It sharpens with the hall\u2019s final and goes final at '+finalTxt(key)+', an hour before dispatch. After that it only moves if a new sheet lands before dispatch.</span>'+g+'</span>';
       if(src){ src.className='wire-src est'; src.textContent='\u26A1 WIRE \u00B7 STANDING BY'; }
       return;
     }
@@ -73,9 +76,9 @@
         hiTx=(cyc||(String(up.hi||'').toUpperCase()===sL&&L>=24.5))?'CYCLE':up.hi;
     ps.innerHTML='<span '+mark+'="1"'+(cyc?' style="font-size:.5em;letter-spacing:.06em"':'')+'>'+esc(stopTx)+'</span>';
     mv.innerHTML='<span '+mark+'="1"><span class="v2b">'+esc(up.lo)+'\u2013'+esc(hiTx)+' \u00B7 '+L.toFixed(0)+' letters from '+esc(up.start_code||'?')+' \u00B7 '+esc(lbl(up.k))+'</span>'+
-      '<span class="v2i">'+(locked?'<span class="v2lock">\u{1F512} LOCKED '+when(up.locked_at)+'</span> \u00B7 the call doesn\u2019t move once dispatch starts':'locks '+when(flexOf(up.k))+' \u00B7 updated '+when(up.computed_at)+' \u00B7 moves only if the sheets change before then')+
+      '<span class="v2i">'+(locked?'<span class="v2lock">\u{1F512} FINAL '+when(up.locked_at)+'</span> \u00B7 only moves if a new sheet lands before dispatch':'final at '+when(finalOf(up.k))+' \u00B7 updated '+when(up.computed_at)+' \u00B7 moves only if the sheets change')+
       '<br>'+(early?'<b>EARLY CALL</b> \u00B7 '+(inp.hall_src==='early-count'?'hall\u2019s early count '+esc(inp.hall_forecast)+' jobs':inp.hall_src==='pma-estimate'?'hall count estimated at ~'+esc(inp.hall_forecast)+' from PMA':'hall says '+esc(inp.hall_forecast)+' jobs')+' \u00B7 PMA '+(inp.pma_src==='estimated'?'~'+esc(inp.pma_total)+' (sheet not in yet)':esc(inp.pma_total))+(inp.pma_src==='estimated'?' \u00B7 sharpens when PMA\u2019s sheet lands':' \u00B7 sharpens with the hall\u2019s final after 2:30'):'hall says '+esc(inp.hall_forecast)+' jobs \u00B7 PMA '+esc(inp.pma_total))+' \u00B7 last board moved '+esc(inp.prev1)+'</span>'+g+'</span>';
-    if(src){ src.className='wire-src '+(locked?'lock':'est'); src.textContent='\u26A1 WIRE v2 \u00B7 '+(locked?'LOCKED':early?'EARLY CALL':'LIVE CALL'); }
+    if(src){ src.className='wire-src '+(locked?'lock':'est'); src.textContent='\u26A1 WIRE v2 \u00B7 '+(locked?'FINAL':early?'EARLY CALL':'LIVE CALL'); }
     share(up,L,stop,locked,early);
     ladder(up,L,stop,locked);
   }
@@ -123,7 +126,7 @@
         '<p><b>Most likely stop: '+stopL+'</b> \u2014 about '+topPct+'% on its own.</p>'+
         '<p><b>'+bandPct+'%</b> chance it stops in the band <b>'+esc(up.lo)+'\u2013'+esc(up.hi)+'</b>.</p>'+
         (mae!=null?'<p>Recent calls missed by about <b>'+(Math.round(mae*10)/10)+' letter'+(Math.round(mae*10)/10===1?'':'s')+'</b> on average (last '+graded.length+' boards). The curve is built from that.</p>':'<p>Not enough graded boards yet, so the curve is drawn wide.</p>')+
-        '<p>'+(locked?'This call is <b>locked</b> and won\u2019t change.':'It locks at '+(up.k.slice(-2)==='AM'?'6:30 AM':'4:30 PM')+' and doesn\u2019t move after.')+'</p>';
+        '<p>'+(locked?'This is the <b>final</b> call. It only moves if a new sheet lands before dispatch.':'It goes final at '+finalTxt(up.k)+', an hour before dispatch, and after that only moves if a new sheet lands.')+'</p>';
       var hb=document.getElementById('v2HowBody'); if(hb&&hb.innerHTML!==body)hb.innerHTML=body; }
     if(run){ run.style.display='none'; }
   }
