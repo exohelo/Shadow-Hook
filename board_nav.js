@@ -7,7 +7,8 @@
    buttons (.dp-rm-foot .pv / .nx) and their taps are unchanged. Loaded by thousand.js.
    dec8b: the same button on the dispatch card itself in The Hall ("See the last dispatch · TUE DAY"), so the last
    board is one tap away. It opens the post and steps back one board, exactly as a member would by hand.
-   dec8c: it sits right under the card's title row, above the countdown. */
+   dec8c: it sits right under the card's title row, above the countdown.
+   dec8d: no more blink when the card refreshes (see watch()). */
 (function () {
   if (window.__boardNav) return; window.__boardNav = 1;
   var css = document.createElement("style");
@@ -94,14 +95,16 @@
       b.innerHTML = ARROW + "<span><small>See the last dispatch</small><b>" + lbl + "</b></span>";
     }
   }
-  /* the card is rebuilt as the board changes, so put the button back whenever it goes missing */
-  var _t = 0;
-  function soon() { clearTimeout(_t); _t = setTimeout(ensure, 50); }
+  /* The app swaps the whole card for a fresh copy whenever the board changes (el.replaceWith), which drops the button.
+     dec8d: put it back in the same moment, inside the observer callback, which runs before the screen paints, so the
+     card never shows a frame without it (no blink, no jump). Watch #hallView, which is never replaced, so the watch
+     survives the feed being rebuilt. ensure() changes nothing when the button is already in place, so it can't loop. */
   function watch() {
-    var sec = document.getElementById("boardSec") || document.getElementById("socialFeed");
-    if (!sec) { setTimeout(watch, 500); return; }
+    var root = document.getElementById("hallView") || document.getElementById("socialFeed");
+    if (!root) { setTimeout(watch, 500); return; }
     ensure();
-    new MutationObserver(soon).observe(sec, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-dpk"] });
+    new MutationObserver(function () { try { ensure(); } catch (e) {} })
+      .observe(root, { childList: true, subtree: true });
   }
   watch();
 })();
