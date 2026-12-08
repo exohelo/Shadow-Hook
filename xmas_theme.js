@@ -103,6 +103,14 @@
     /* the snowy city skyline riding on top of the menu, and Santa's occasional fly-over (Midjourney art) */
     "#xmCity{position:absolute;left:0;right:0;bottom:100%;height:132px;margin-bottom:-2px;pointer-events:none;z-index:0;background:center bottom/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 42%);mask-image:linear-gradient(180deg,transparent 0,#000 42%)}" +
     "html.daylight #xmCity{opacity:.85}" +
+    /* dec8: the skyline sits on top of the phone menu and covered the bottom of every screen. While it shows,
+       screens end higher (so the last row scrolls clear of it) and pop-up messages sit above it. Phone layout only;
+       the wide layout has the menu on the side. */
+    "@media (max-width:639px),(max-width:999px) and (max-height:559px){" +
+      "html.season-xmas.xm-on:not(.daylight):not(.xm-nodecor) .screen{padding-bottom:calc(200px + env(safe-area-inset-bottom))!important}" +
+      "html.season-xmas.xm-on:not(.daylight):not(.xm-nodecor) .toast{bottom:calc(196px + env(safe-area-inset-bottom))!important}" +
+      "html.season-xmas.xm-on:not(.daylight):not(.xm-nodecor) #tierPvBar{bottom:calc(196px + env(safe-area-inset-bottom,0px))!important}" +
+    "}" +
     "#xmSanta{position:fixed;left:0;top:20vh;width:min(14vw,64px);aspect-ratio:3/1;pointer-events:none;z-index:41;background:center/contain no-repeat;mix-blend-mode:screen;filter:brightness(1.35) saturate(1.15);opacity:0;will-change:transform}" +
     "html.daylight #xmCity,html.daylight #xmSanta,html.calm #xmSanta,html.xm-nodecor #xmCity,html.xm-nodecor #xmSanta{display:none!important}" +
     /* no lights over the menu (Nov 21): just the skyline and the snow bank down there */
