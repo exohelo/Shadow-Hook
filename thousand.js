@@ -93,3 +93,6 @@
 /* dec8: Profile → Alerts → 🔕 Quiet: hide pop-ups, plus 📲 Get the app. */
 (function(){ if (document.querySelector('script[src^="quiet_mode.js"]')) return;
   var s=document.createElement('script'); s.src='quiet_mode.js?v=dec8b'; s.defer=true; document.head.appendChild(s); })();
+/* dec8: Set Your Hours on the Book — example stub (Experience Hours + last day of the Pay Period, not the Issue Date). */
+(function(){ if (document.querySelector('script[src^="stub_help.js"]')) return;
+  var s=document.createElement('script'); s.src='stub_help.js?v=dec8a'; s.defer=true; document.head.appendChild(s); })();
