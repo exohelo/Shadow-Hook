@@ -90,6 +90,6 @@
 /* dec8: Dispatch Post sheet — the "see the last dispatch" button reads as a button now. */
 (function(){ if (document.querySelector('script[src^="board_nav.js"]')) return;
   var s=document.createElement('script'); s.src='board_nav.js?v=dec8c'; s.defer=true; document.head.appendChild(s); })();
-/* dec8: Profile → Alerts → 🔕 Quiet: hide pop-ups / hide bottom notes. */
+/* dec8: Profile → Alerts → 🔕 Quiet: hide pop-ups, plus 📲 Get the app. */
 (function(){ if (document.querySelector('script[src^="quiet_mode.js"]')) return;
-  var s=document.createElement('script'); s.src='quiet_mode.js?v=dec8a'; s.defer=true; document.head.appendChild(s); })();
+  var s=document.createElement('script'); s.src='quiet_mode.js?v=dec8b'; s.defer=true; document.head.appendChild(s); })();
