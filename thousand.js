@@ -89,4 +89,4 @@
   var s=document.createElement('script'); s.src='tier_preview.js?v=dec8d'; s.defer=true; document.head.appendChild(s); })();
 /* dec8: Dispatch Post sheet — the "see the last dispatch" button reads as a button now. */
 (function(){ if (document.querySelector('script[src^="board_nav.js"]')) return;
-  var s=document.createElement('script'); s.src='board_nav.js?v=dec8a'; s.defer=true; document.head.appendChild(s); })();
+  var s=document.createElement('script'); s.src='board_nav.js?v=dec8b'; s.defer=true; document.head.appendChild(s); })();
