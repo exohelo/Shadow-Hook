@@ -1,8 +1,10 @@
 /* tier_preview.js — dec8 (Keymaster request)
    Pay Rate // your ladder card:
    1) Tap any tier (Base, Tier 1, Tier 2, Tier 3) to PREVIEW what you'd make on it: base rate, what your last
-      7 days of dockets would have paid, and a few sample shifts. It's a "what if" only — your hours, your tier
-      and every pay figure elsewhere in the app stay real. Tap the tier again (or "Back to my tier") to close.
+      7 days of dockets would have paid, and a few sample shifts. While a preview is on, the whole app prices pay
+      at that tier — This Week's Take, every docket, net, the year — with a "Previewing Tier N pay" banner on
+      screen; tap the banner, the tier again or "Back to my tier" to switch back. Never saved: reopening the app
+      always shows your real tier. Your hours on the book never change.
    2) The pay breakdown is laid out as a short table plus one line per extra, filled from the current contract rates.
    3) Tapping the card header folds the WHOLE card (tiers, meter, breakdown); the app remembers open/folded.
    4) The Race card's "#N on the 10/23 list · N past the likely reach" line is gone.
@@ -35,18 +37,21 @@
   function key(s) { try { return typeof K === "function" ? K(s) : "shadowhook_" + s; } catch (e) { return "shadowhook_" + s; } }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
 
-  /* what a docket would pay on tier i: run the app's own estPay with the base rate swapped for one call */
-  function payAt(j, i) {
-    var real = window.casualBaseRate;
-    if (typeof real !== "function" || typeof estPay !== "function") return null;
-    var tag = (i === 3 ? "T3 full basic" : i === 2 ? "T2 base" : i === 1 ? "T1 base" : "starter base") + " (preview)";
-    try {
-      window.casualBaseRate = function (d) { var r = typeof cwRates === "function" ? cwRates(d) : rates(); return { rate: +r[TIERS[i].idx], tag: tag }; };
-      return estPay(j).gross;
-    } catch (e) { return null; }
-    finally { window.casualBaseRate = real; }
+  /* the app's own base-rate function, kept so the real tier can always be put back */
+  var ORIG_CBR = typeof window.casualBaseRate === "function" ? window.casualBaseRate : null;
+  function tierFn(i) {
+    var tag = (i === 3 ? "T3 full basic" : i === 2 ? "T2 base" : i === 1 ? "T1 base" : "starter base") + " \u00b7 preview";
+    return function (d) { var r = typeof cwRates === "function" ? cwRates(d) : rates(); return { rate: +r[TIERS[i].idx], tag: tag }; };
   }
-  function realPay(j) { try { return estPay(j).gross; } catch (e) { return null; } }
+  /* price one docket with a given base-rate function, using the app's own estPay */
+  function payWith(j, fn) {
+    var cur = window.casualBaseRate;
+    if (typeof fn !== "function" || typeof estPay !== "function") return null;
+    try { window.casualBaseRate = fn; return estPay(j).gross; } catch (e) { return null; }
+    finally { window.casualBaseRate = cur; }
+  }
+  function payAt(j, i) { return payWith(j, tierFn(i)); }
+  function realPay(j) { return payWith(j, ORIG_CBR || window.casualBaseRate); }
 
   function lastWeek() {
     var out = [];
@@ -98,6 +103,10 @@
     "#payHow .ph-x td:last-child{text-align:right;color:var(--bone);font-weight:700;white-space:nowrap}" +
     "#payHow .ph-x td small{display:block;font-size:11.5px}" +
     "#payHow .ph-foot{margin-top:10px;font:500 11.5px Inter,system-ui,sans-serif;color:var(--steel);line-height:1.45}";
+  css.textContent +=
+    "#tierPvBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:9000;display:none;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;border:1px solid rgba(127,174,106,.7);background:rgba(20,32,20,.94);color:#e9f3e4;font:700 13px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}" +
+    "#tierPvBar small{font:600 12px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#b9d3ad}" +
+    "html.tier-pv #tierPvBar{display:flex}";
   document.head.appendChild(css);
 
   /* the breakdown markup (replaces the old paragraph version inside #payHow) */
@@ -192,11 +201,37 @@
       row("Sat / Sun / holiday · 8 hr", 1.5, 8) +
       row("Hoot owl · 5 hr", 1.6, 5) +
       "</table>" +
-      '<div class="tpv-note">A what-if only. Your dockets, totals and tier stay real.</div>' +
+      (pv === mine ? "" : '<div class="tpv-note">The whole app is showing ' + esc(TIERS[pv].name) + " pay right now: This Week's Take, your dockets and the year. Your hours on the book don't change, and it switches back when you reopen the app.</div>") +
       (pv === mine ? "" : '<button class="tpv-back" type="button">Back to my tier</button>');
     p.style.display = "";
   }
-  function setPv(i) { pv = (i === null || i === pv) ? null : i; paintPv(); }
+  function bar() {
+    var b = document.getElementById("tierPvBar");
+    if (!b) {
+      b = document.createElement("div"); b.id = "tierPvBar"; b.setAttribute("role", "button");
+      b.addEventListener("click", function () { setPv(null); });
+      document.body.appendChild(b);
+    }
+    return b;
+  }
+  var _rp = 0;
+  function repaintPay() {
+    clearTimeout(_rp);
+    _rp = setTimeout(function () {
+      try { typeof window.renderWeek === "function" && window.renderWeek(); } catch (e) {}
+      try { typeof renderDockets === "function" && renderDockets(); } catch (e) {}
+      try { typeof window.renderYear === "function" && window.renderYear(); } catch (e) {}
+    }, 0);
+  }
+  /* while a preview is on, the whole app prices pay at that tier */
+  function applyGlobal() {
+    var on = pv !== null && pv !== myTier() && !!ORIG_CBR;
+    window.casualBaseRate = on ? tierFn(pv) : (ORIG_CBR || window.casualBaseRate);
+    document.documentElement.classList.toggle("tier-pv", on);
+    if (on) bar().innerHTML = "\u25CF Previewing " + esc(TIERS[pv].name) + " pay <small>tap to switch back</small>";
+    repaintPay();
+  }
+  function setPv(i) { pv = (i === null || i === pv) ? null : i; paintPv(); applyGlobal(); }
 
   /* ---------- fold the whole card ---------- */
   function sumLine() {
@@ -219,6 +254,7 @@
     var card = how.closest(".card"); if (!card) return false;
     if (card.__tp) return true;
     card.__tp = 1;
+    if (!ORIG_CBR && typeof window.casualBaseRate === "function") ORIG_CBR = window.casualBaseRate;
     card.id = "payCard";
     how.classList.add("on");
     how.innerHTML = HOW_HTML;
