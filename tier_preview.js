@@ -102,7 +102,13 @@
     "#payHow .ph-x td{padding:8px 4px;border-bottom:1px solid var(--line-soft);color:var(--steel)}" +
     "#payHow .ph-x td:last-child{text-align:right;color:var(--bone);font-weight:700;white-space:nowrap}" +
     "#payHow .ph-x td small{display:block;font-size:11.5px}" +
-    "#payHow .ph-foot{margin-top:10px;font:500 11.5px Inter,system-ui,sans-serif;color:var(--steel);line-height:1.45}";
+    "#payHow .ph-foot{margin-top:10px;font:500 11.5px Inter,system-ui,sans-serif;color:var(--steel);line-height:1.45}" +
+    "#payHow{padding-top:10px;padding-bottom:10px}" +
+    "#payHow .ph-det>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:10px;border:1px solid var(--line-soft);font:700 13px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--bone);-webkit-tap-highlight-color:transparent}" +
+    "#payHow .ph-det>summary::-webkit-details-marker{display:none}" +
+    "#payHow .ph-det>summary:after{content:'\\25BE';font-size:12px;transition:transform .2s}" +
+    "#payHow .ph-det[open]>summary:after{transform:rotate(180deg)}" +
+    "#payHow .ph-body{padding-top:12px}";
   css.textContent +=
     "#tierPvBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:9000;display:none;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;border:1px solid rgba(127,174,106,.7);background:rgba(20,32,20,.94);color:#e9f3e4;font:700 13px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}" +
     "#tierPvBar small{font:600 12px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#b9d3ad}" +
@@ -111,7 +117,7 @@
 
   /* the breakdown markup (replaces the old paragraph version inside #payHow) */
   var HOW_HTML =
-    '<p class="ph-h">How your pay is figured</p>' +
+    '<details class="ph-det"><summary>How is it calculated?</summary><div class="ph-body">' +
     '<p class="ph-sub">Every hour you\'re paid counts toward your tier. Your tier sets your base rate per hour.</p>' +
     '<table class="baseline-tbl" id="ladTbl">' +
     TIERS.map(function (ti) { return "<tr><td><b>" + ti.name + "</b><small>" + ti.range + "</small></td><td></td></tr>"; }).join("") +
@@ -125,7 +131,8 @@
     "<tr><td>Skill I<small>UTR, lifts</small></td><td>+$2.40/hr</td></tr>" +
     "<tr><td>Skill II</td><td>+$4.67/hr</td></tr>" +
     "</table>" +
-    '<p class="ph-foot">Rates are the 7/4/26 contract raise, checked line by line against PMA stubs.</p>';
+    '<p class="ph-foot">Rates are the 7/4/26 contract raise, checked line by line against PMA stubs.</p>' +
+    "</div></details>";
 
   /* ---------- Race card: drop the "past the likely reach" line ---------- */
   (function armRace(n) {
@@ -201,7 +208,6 @@
       row("Sat / Sun / holiday · 8 hr", 1.5, 8) +
       row("Hoot owl · 5 hr", 1.6, 5) +
       "</table>" +
-      (pv === mine ? "" : '<div class="tpv-note">The whole app is showing ' + esc(TIERS[pv].name) + " pay right now: This Week's Take, your dockets and the year. Your hours on the book don't change, and it switches back when you reopen the app.</div>") +
       (pv === mine ? "" : '<button class="tpv-back" type="button">Back to my tier</button>');
     p.style.display = "";
   }

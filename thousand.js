@@ -86,4 +86,4 @@
 /* dec8: load the Pay Rate card upgrade (tap a tier to preview its pay, clearer breakdown, fold the whole card)
    and the Race line cleanup. Loaded from here so index.html did not have to change. */
 (function(){ if (document.querySelector('script[src^="tier_preview.js"]')) return;
-  var s=document.createElement('script'); s.src='tier_preview.js?v=dec8c'; s.defer=true; document.head.appendChild(s); })();
+  var s=document.createElement('script'); s.src='tier_preview.js?v=dec8d'; s.defer=true; document.head.appendChild(s); })();
