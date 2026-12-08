@@ -25,7 +25,7 @@
         hoot = estPay({ date: h.k, shift: "HootOwl", category: "" }),
         lad = typeof casualBaseRate === "function" ? casualBaseRate(h.k, typeof totalHoursOnBook === "function" ? totalHoursOnBook() : 0) : null;
       if (!day || !day.rate) return "";
-      var tier = String(day.tier || (lad && lad.tag) || "").replace(/\bT(\d)\b/, "Tier $1");
+      var tier = String(day.tier || (lad && lad.tag) || "").replace(/\bT(\d)\b/, "Tier $1").replace(/\s*(full basic|base)$/i, "").replace(/^starter$/i, "starter rate");
       var pv = document.documentElement.classList.contains("tier-pv");
       return '<div class="bb-body"><p class="hp-lead">Holiday boards pay <b>time and a half</b>. Your pay' +
         (lad && lad.rate ? ' at ' + tier + ' (' + $(lad.rate) + '/hr base)' : '') + (pv ? ' · previewed tier' : '') + ':</p>' +
