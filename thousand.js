@@ -82,3 +82,8 @@
   setTimeout(ribbon,2500);
   new MutationObserver(function(){ if(live())setTimeout(ribbon,800); }).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 })();
+
+/* dec8: load the Pay Rate card upgrade (tap a tier to preview its pay, clearer breakdown, fold the whole card)
+   and the Race line cleanup. Loaded from here so index.html did not have to change. */
+(function(){ if (document.querySelector('script[src^="tier_preview.js"]')) return;
+  var s=document.createElement('script'); s.src='tier_preview.js?v=dec8b'; s.defer=true; document.head.appendChild(s); })();
