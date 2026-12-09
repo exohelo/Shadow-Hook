@@ -98,3 +98,4 @@
   var s=document.createElement('script'); s.src='stub_help.js?v=dec8a'; s.defer=true; document.head.appendChild(s); })();
 /* dec8: Board's HOLIDAY AHEAD card shows the member's own holiday pay */
 (function(){ if (document.querySelector('script[src^="holiday_pay.js"]')) return; var s=document.createElement('script'); s.src='holiday_pay.js?v=dec8b'; s.defer=true; document.head.appendChild(s); })();
+(function(){ if (document.querySelector('script[src^="wire_labels.js"]')) return; var s=document.createElement('script'); s.src='wire_labels.js?v=dec8a'; s.defer=true; document.head.appendChild(s); })();
