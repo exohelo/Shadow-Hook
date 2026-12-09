@@ -33,6 +33,11 @@
     document.head.appendChild(s); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
   function lbl(k){ var d=new Date(k.slice(0,10)+'T12:00:00'); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+(d.getMonth()+1)+'/'+d.getDate()+' '+(k.slice(-2)==='AM'?'day':'night'); }
+  /* #dec8(ian): a quiet second-opinion link to Ian's Casual Hall Predictor (he lists the Shadow Hook on his sheet). Small and
+     grey at the very bottom of the call, so our call stays the headline. */
+  var IAN='<a class="v2ian" href="https://docs.google.com/spreadsheets/d/1zi2_FRnGdBtURu3ZxtNqX78l4K1El40zzE89dDTb9X8/htmlview" target="_blank" rel="noopener noreferrer" '+
+    'style="display:block;margin-top:8px;font:600 10.5px Inter,system-ui,sans-serif;color:#8f979e;opacity:.75;text-decoration:none;letter-spacing:.01em" '+
+    'onclick="event.stopPropagation()">Second opinion: Ian\u2019s Casual Hall Predictor \u2197</a>';
   function flexOf(k){ return new Date(k.slice(0,10)+'T'+(k.slice(-2)==='AM'?'06:30':'16:30')+':00'); }
   /* #dec8(final330): the call goes final an hour before dispatch (5:30 AM / 3:30 PM) and still updates if new sheets land before dispatch */
   function finalOf(k){ return new Date(k.slice(0,10)+'T'+(k.slice(-2)==='AM'?'05:30':'15:30')+':00'); }
@@ -77,7 +82,7 @@
     ps.innerHTML='<span '+mark+'="1"'+(cyc?' style="font-size:.5em;letter-spacing:.06em"':'')+'>'+esc(stopTx)+'</span>';
     mv.innerHTML='<span '+mark+'="1"><span class="v2b">'+esc(up.lo)+'\u2013'+esc(hiTx)+' \u00B7 '+L.toFixed(0)+' letters from '+esc(up.start_code||'?')+' \u00B7 '+esc(lbl(up.k))+'</span>'+
       '<span class="v2i">'+(locked?'<span class="v2lock">\u{1F512} FINAL '+when(up.locked_at)+'</span> \u00B7 only moves if a new sheet lands before dispatch':'final at '+when(finalOf(up.k))+' \u00B7 updated '+when(up.computed_at)+' \u00B7 moves only if the sheets change')+
-      '<br>'+(early?'<b>EARLY CALL</b> \u00B7 '+(inp.hall_src==='early-count'?'hall\u2019s early count '+esc(inp.hall_forecast)+' jobs':inp.hall_src==='pma-estimate'?'hall count estimated at ~'+esc(inp.hall_forecast)+' from PMA':'hall says '+esc(inp.hall_forecast)+' jobs')+' \u00B7 PMA '+(inp.pma_src==='estimated'?'~'+esc(inp.pma_total)+' (sheet not in yet)':esc(inp.pma_total))+(inp.pma_src==='estimated'?' \u00B7 sharpens when PMA\u2019s sheet lands':' \u00B7 sharpens with the hall\u2019s final after 2:30'):'hall says '+esc(inp.hall_forecast)+' jobs \u00B7 PMA '+esc(inp.pma_total))+' \u00B7 last board moved '+esc(inp.prev1)+'</span>'+g+'</span>';
+      '<br>'+(early?'<b>EARLY CALL</b> \u00B7 '+(inp.hall_src==='early-count'?'hall\u2019s early count '+esc(inp.hall_forecast)+' jobs':inp.hall_src==='pma-estimate'?'hall count estimated at ~'+esc(inp.hall_forecast)+' from PMA':'hall says '+esc(inp.hall_forecast)+' jobs')+' \u00B7 PMA '+(inp.pma_src==='estimated'?'~'+esc(inp.pma_total)+' (sheet not in yet)':esc(inp.pma_total))+(inp.pma_src==='estimated'?' \u00B7 sharpens when PMA\u2019s sheet lands':' \u00B7 sharpens with the hall\u2019s final after 2:30'):'hall says '+esc(inp.hall_forecast)+' jobs \u00B7 PMA '+esc(inp.pma_total))+' \u00B7 last board moved '+esc(inp.prev1)+'</span>'+g+IAN+'</span>';
     if(src){ src.className='wire-src '+(locked?'lock':'est'); src.textContent='\u26A1 WIRE v2 \u00B7 '+(locked?'FINAL':early?'EARLY CALL':'LIVE CALL'); }
     share(up,L,stop,locked,early);
     ladder(up,L,stop,locked);
