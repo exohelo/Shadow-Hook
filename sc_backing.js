@@ -5,6 +5,14 @@
 (function () {
   if (window.__scBacking) return; window.__scBacking = 1;
   var CSS = ".sc-tabs button.scb-tab{position:relative}" +
+    /* dec9: six tabs (Table · Motions · Jobs · Desk · Treasury · Backing) no longer squeeze into one line:
+       a 3 x 2 grid of separate buttons, the open one filled gold */
+    "#scChamber .sc-tabs{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important;margin:10px 0 12px!important;padding:0!important;border:0!important;background:none!important;border-radius:0!important}" +
+    "#scChamber .sc-tabs button{flex:none!important;width:100%!important;padding:10px 4px!important;border-radius:10px!important;border:1px solid var(--sc-gold-lo,rgba(212,179,106,.35))!important;background:rgba(0,0,0,.28)!important;color:var(--sc-dim,rgba(243,230,200,.7))!important;font-size:10.5px!important;letter-spacing:.1em!important;white-space:nowrap!important;overflow:visible!important}" +
+    "#scChamber .sc-tabs button.on,#scChamber .sc-tabs button.scb-on{background:linear-gradient(160deg,var(--sc-gold-hi,#e9cf8f),var(--sc-gold,#c9a24a))!important;color:#2a0b14!important;border-color:transparent!important}" +
+    "#scChamber .sc-tabs button.on:after,#scChamber .sc-tabs button.scb-on:after{display:none!important}" +
+    "#scChamber .sc-tabs.scb-open button.on:not(.scb-tab){background:rgba(0,0,0,.28)!important;color:var(--sc-dim,rgba(243,230,200,.7))!important;border-color:var(--sc-gold-lo,rgba(212,179,106,.35))!important}" +
+    "#scChamber .sc-tabs button i{position:absolute!important;top:-6px!important;right:-4px!important;margin:0!important}" +
     "#scbPanel{position:absolute;inset:0;z-index:50;overflow:auto;padding:18px 14px 28px;background:linear-gradient(180deg,#1a0710,#0d0408);color:#f3e6c8;font-family:Inter,system-ui,sans-serif}" +
     "#scbPanel .scb-x{position:absolute;top:10px;right:12px;background:none;border:0;color:#d4b36a;font-size:20px;cursor:pointer}" +
     "#scbPanel .scb-t{font-family:Cinzel,serif;font-weight:700;text-align:center;color:#e9cf8f;font-size:20px;letter-spacing:.06em;margin:6px 0 2px}" +
@@ -32,7 +40,9 @@
     if (getComputedStyle(card).position === "static") card.style.position = "relative";
     var p = document.getElementById("scbPanel");
     if (!p) { p = document.createElement("div"); p.id = "scbPanel"; card.appendChild(p);
-      p.addEventListener("click", function (e) { if (e.target.closest(".scb-x")) { e.stopPropagation(); p.remove(); } }); }
+      p.addEventListener("click", function (e) { if (e.target.closest(".scb-x")) { e.stopPropagation(); p.remove();
+        document.querySelectorAll("#scChamber .scb-tab").forEach(function (x) { x.classList.remove("scb-on"); });
+        document.querySelectorAll("#scChamber .sc-tabs").forEach(function (x) { x.classList.remove("scb-open"); }); } }); }
     p.innerHTML = '<button type="button" class="scb-x" aria-label="Close">✕</button>' + html;
   }
   function draw(rows) {
@@ -61,7 +71,12 @@
   function arm() {
     var tabs = document.querySelector("#scChamber .sc-tabs"); if (!tabs || tabs.querySelector(".scb-tab")) return;
     var b = document.createElement("button"); b.type = "button"; b.className = "scb-tab"; b.textContent = "Backing";
-    b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); open(); });
+    b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); open(); b.classList.add("scb-on"); tabs.classList.add("scb-open"); });
+    tabs.addEventListener("click", function (e) {
+      var t = e.target.closest("button"); if (!t || t === b) return;
+      var p = document.getElementById("scbPanel"); if (p) p.remove();
+      b.classList.remove("scb-on"); tabs.classList.remove("scb-open");
+    }, true);
     tabs.appendChild(b);
   }
   arm();
