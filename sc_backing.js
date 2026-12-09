@@ -29,6 +29,10 @@
     "#scbPanel td.L{font-family:Cinzel,serif;font-weight:700;color:#e9cf8f;font-size:15px}" +
     "#scbPanel tr.me td{background:rgba(127,174,106,.14)}#scbPanel .up{color:#9fd08a}#scbPanel .dn{color:#e08a7a}" +
     "#scbPanel .open{color:rgba(243,230,200,.45);font-style:italic}" +
+    "#scbPanel .scb-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}" +
+    "#scbPanel table{font-size:12px!important}#scbPanel th{letter-spacing:.04em!important}" +
+    "#scbPanel td:first-child,#scbPanel td:nth-child(n+4){white-space:nowrap}#scbPanel td:nth-child(3){min-width:92px}" +
+    "#scbPanel td:last-child,#scbPanel th:last-child{text-align:right;padding-right:6px}" +
     "#scbPanel .scb-f{font-size:11px;color:rgba(243,230,200,.6);margin-top:12px;line-height:1.55;text-align:center}";
   function sb() { try { return window.SB || (typeof SB !== "undefined" ? SB : null); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -52,14 +56,14 @@
       '</div><div class="n"><b>' + r.backing + "</b>active behind them</div></div>" : "<div></div>"; }
     var h = '<div class="scb-t">⚜ The Backing</div><div class="scb-s">Every seat, ranked by how many active casuals stand behind it.<br>Last 30 days · the most backed seats are acknowledged by the table.</div>';
     h += '<div class="scb-pod">' + pod(top[1], 1) + pod(top[0], 0) + pod(top[2], 2) + "</div>";
-    h += "<table><thead><tr><th>#</th><th></th><th>HELD BY</th><th>BACKING</th><th>10+ DAYS</th><th>VS LAST MONTH</th><th>ROOM TO GROW</th></tr></thead><tbody>";
+    h += '<div class="scb-scroll"><table><thead><tr><th>#</th><th></th><th>HELD BY</th><th>BACKED</th><th>10+</th><th>\u0394 MO</th><th>GROW</th></tr></thead><tbody>';
     var rank = 0;
     rows.forEach(function (r) {
       var place = r.seat ? ++rank : "";
       h += '<tr class="' + (r.holder_is_me ? "me" : "") + '"><td>' + (place ? (place <= 3 ? medal[place - 1] : place) : "") + '</td><td class="L">' + esc(r.letter) + "</td><td>" +
         (r.seat ? esc(r.seat) + (r.holder_is_me ? " (you)" : "") : '<span class="open">open seat</span>') + "</td><td><b>" + r.backing + "</b> / " + r.members + "</td><td>" + r.regulars + "</td><td>" + chg(r.change) + "</td><td>" + Math.max(0, (+r.members || 0) - (+r.backing || 0)) + "</td></tr>";
     });
-    h += '</tbody></table><div class="scb-f">Backing = casuals of the letter who opened the app at least once in the last 30 days. 10+ days = the regulars. Room to grow = members of the letter who haven\u2019t opened the app this month: every one is backing still to win. Open seats are listed but not ranked.</div>';
+    h += '</tbody></table></div><div class="scb-f">Backed = casuals of the letter who opened the app at least once in the last 30 days. 10+ = regulars (10+ days). \u0394 mo = change in backing vs the month before. Grow = members of the letter who haven\u2019t opened the app this month: every one is backing still to win. Open seats are listed but not ranked.</div>';
     panel(h);
   }
   function open() {
