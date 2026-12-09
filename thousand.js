@@ -105,3 +105,4 @@
 (function(){ if (document.querySelector('script[src^="km_letters.js"]')) return; var s=document.createElement('script'); s.src='km_letters.js?v=dec9b'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="sc_backing.js"]')) return; var s=document.createElement('script'); s.src='sc_backing.js?v=dec9d'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="km_usage.js"]')) return; var s=document.createElement('script'); s.src='km_usage.js?v=dec9b'; s.defer=true; document.head.appendChild(s); })();
+(function(){ if (document.querySelector('script[src^="take_months.js"]')) return; var s=document.createElement('script'); s.src='take_months.js?v=dec9a'; s.defer=true; document.head.appendChild(s); })();
