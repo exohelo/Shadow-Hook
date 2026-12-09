@@ -1,4 +1,5 @@
-/* km_usage.js — dec9. Command Center → Analytics → People: a USAGE card (crown only).
+/* km_usage.js — dec9. (Trimmed: the Members card above already shows actives, the daily chart, busiest hours and time by tab;
+   this card only adds what it doesn't: who's slipping / came back, by name, and a member lookup.) Command Center → Analytics → People: a USAGE card (crown only).
    · Who's active, growing or slipping: weekly / monthly active, new members, 60-day daily-active chart,
      regulars who've gone quiet this week, and members who came back.
    · When: average members on the app for each hour of the day (Pacific), last 30 days.
@@ -50,7 +51,7 @@
     var anchor = document.getElementById("kmLettersCard") || document.getElementById("kmMembersCard"); if (!anchor || !anchor.parentNode) return;
     if (!document.getElementById("kmUsageCss")) { var st = document.createElement("style"); st.id = "kmUsageCss"; st.textContent = CSS; document.head.appendChild(st); }
     var c = document.createElement("div"); c.id = "kmUsageCard"; anchor.parentNode.insertBefore(c, anchor);
-    c.innerHTML = '<div class="ku-h"><span>📈 USAGE</span><button type="button" data-ku="reload">↻</button></div><div class="ku-body"><p class="ku-note">Loading…</p></div>' +
+    c.innerHTML = '<div class="ku-h"><span>👀 WHO TO WATCH</span><button type="button" data-ku="reload">↻</button></div><div class="ku-body"><p class="ku-note">Loading…</p></div>' +
       '<div class="ku-h"><span>🔎 LOOK UP A MEMBER</span></div><div class="ku-search"><input id="kuQ" type="search" placeholder="Handle, name or card" autocomplete="off"><button type="button" data-ku="find" class="ku-btn" style="padding:0 14px;border-radius:9px;border:1px solid var(--line,#555);background:none;color:var(--bone,#eee);font:700 11px Inter,sans-serif">FIND</button></div><div id="kuFound"></div>';
     c.addEventListener("click", onClick);
     c.querySelector("#kuQ").addEventListener("keydown", function (e) { if (e.key === "Enter") find(); });
@@ -63,28 +64,8 @@
   }
   function draw() {
     var b = document.querySelector("#kmUsageCard .ku-body"), o = ST.o; if (!b || !o) return;
-    var dW = (+o.wau || 0) - (+o.wau_prev || 0);
-    var h = '<div class="ku-tiles"><div class="ku-t"><b>' + n(o.wau) + "</b>active this week<br>" + (dW >= 0 ? '<span class="up">▲ ' + n(dW) : '<span class="dn">▼ ' + n(-dW)) + "</span> vs last week</div>" +
-      '<div class="ku-t"><b>' + n(o.mau) + "</b>active this month<br>of " + n(o.members) + " members</div>" +
-      '<div class="ku-t"><b>' + n(o.joined30) + "</b>new members<br>last 30 days</div></div>";
-    var daily = o.daily || [];
-    h += '<div class="ku-h"><span>EVERY DAY · LAST 60 DAYS</span></div><svg viewBox="0 0 600 120" preserveAspectRatio="none">' +
-      bars(daily, "active", 600, 120, "rgba(95,211,155,.8)", function (d) { return day(d.d) + " active"; }) + "</svg>" +
-      '<svg viewBox="0 0 600 50" preserveAspectRatio="none">' + bars(daily, "joined", 600, 50, "rgba(224,169,109,.9)", function (d) { return day(d.d) + " joined"; }) + "</svg>" +
-      '<div class="ku-leg"><span><i style="background:rgba(95,211,155,.8)"></i>members active that day</span><span><i style="background:rgba(224,169,109,.9)"></i>new sign-ups</span></div>' +
-      '<div class="ku-leg" style="justify-content:space-between"><span>' + esc(daily[0] ? day(daily[0].d) : "") + "</span><span>" + esc(daily.length ? day(daily[daily.length - 1].d) : "") + "</span></div>";
-    var hours = []; for (var i = 0; i < 24; i++) hours.push({ h: i, users: 0 }); (o.hours || []).forEach(function (x) { if (hours[+x.h]) hours[+x.h].users = +x.users || 0; });
-    var peak = hours.slice().sort(function (a, b2) { return b2.users - a.users; }).slice(0, 2).map(function (x) { return hr(x.h); });
-    h += '<div class="ku-h"><span>WHEN · MEMBERS ON THE APP BY HOUR</span></div><svg viewBox="0 0 600 110" preserveAspectRatio="none">' +
-      bars(hours, "users", 600, 110, "rgba(120,170,255,.85)", function (d) { return hr(d.h) + " avg members"; }) + "</svg>" +
-      '<div class="ku-leg" style="justify-content:space-between"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>11p</span></div>' +
-      '<p class="ku-note">Average members on the app in each hour, last 30 days (Pacific). Busiest: ' + esc(peak.join(" and ")) + ".</p>";
-    var f = o.features || [], mx = Math.max(1, Math.max.apply(null, f.map(function (x) { return +x.users30 || 0; })));
-    h += '<div class="ku-h"><span>FEATURES · LAST 30 DAYS</span></div><table><thead><tr><th>SCREEN</th><th>MEMBERS</th><th></th><th>THIS WEEK</th><th>MIN / MEMBER</th></tr></thead><tbody>';
-    f.forEach(function (x) { h += "<tr><td>" + esc(NAMES[x.f] || x.f) + "</td><td>" + n(x.users30) + '</td><td style="width:30%"><div class="ku-bar" style="width:' + Math.round(x.users30 / mx * 100) + '%"></div></td><td>' + n(x.users7) + "</td><td>" + esc(x.avg_min) + "</td></tr>"; });
-    h += '</tbody></table><p class="ku-note">Screen time logged since ' + esc(day(o.tracking_since)) + ". Min / member = average minutes a month for members who used it.</p>";
     var sl = o.slipping || [], bk = o.back || [];
-    h += '<div class="ku-h"><span>WHO TO WATCH</span></div><div class="ku-tabs"><button type="button" data-ku="slipping" class="' + (ST.list === "slipping" ? "on" : "") + '">▼ SLIPPING · ' + sl.length + '</button><button type="button" data-ku="back" class="' + (ST.list === "back" ? "on" : "") + '">▲ CAME BACK · ' + bk.length + "</button></div>";
+    var h = '<div class="ku-tabs"><button type="button" data-ku="slipping" class="' + (ST.list === "slipping" ? "on" : "") + '">▼ SLIPPING · ' + sl.length + '</button><button type="button" data-ku="back" class="' + (ST.list === "back" ? "on" : "") + '">▲ CAME BACK · ' + bk.length + "</button></div>";
     var L = ST.list === "back" ? bk : sl;
     h += "<table><thead><tr><th>HANDLE</th><th>CARD</th><th>NAME</th><th>" + (ST.list === "back" ? "DAYS THIS WEEK" : "DAYS BEFORE · LAST SEEN") + "</th></tr></thead><tbody>";
     L.forEach(function (m) { h += '<tr class="ku-who" data-uid="' + esc(m.id) + '"><td>' + esc(m.handle) + "</td><td>" + esc(m.card) + "</td><td>" + esc(m.name) + "</td><td>" + (ST.list === "back" ? n(m.last7) : n(m.before) + " · " + esc(day(m.last_day))) + "</td></tr>"; });

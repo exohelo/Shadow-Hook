@@ -59,7 +59,7 @@
     var b = document.querySelector("#kmLettersCard .kl-body"); if (!b || !ST.rows) return;
     var rows = ST.rows, mem = 0, act = 0, open = [], mov = 0, claims = 0;
     rows.forEach(function (r) { mem += +r.members; act += +r.active; mov += +r.moving; claims += +r.claims; if (!r.seat) open.push(r.l || r.L); });
-    var h = '<div class="kl-sum"><span><b>' + n(mem) + "</b>members</span><span><b>" + n(act) + "</b>active</span><span><b>" + (open.length ? esc(open.join(" · ")) : "none") +
+    var h = '<div class="kl-sum"><span><b>' + (open.length ? esc(open.join(" · ")) : "none") +
       "</b>open seats</span><span><b>" + n(claims) + "</b>seat claims</span><span><b>" + n(mov) + "</b>to Class B</span></div>";
     h += '<div class="kl-scroll"><table><thead><tr><th>#</th><th>LTR</th><th>MEM</th><th>ACTIVE</th><th>10+ DAYS</th><th>AVG</th><th>SEAT</th></tr></thead><tbody>';
     rows.forEach(function (r, i) {
