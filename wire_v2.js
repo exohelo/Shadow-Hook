@@ -37,7 +37,7 @@
      grey at the very bottom of the call, so our call stays the headline. */
   var IAN='<a class="v2ian" href="https://docs.google.com/spreadsheets/d/1zi2_FRnGdBtURu3ZxtNqX78l4K1El40zzE89dDTb9X8/htmlview" target="_blank" rel="noopener noreferrer" '+
     'style="display:block;margin-top:8px;font:600 10.5px Inter,system-ui,sans-serif;color:#8f979e;opacity:.75;text-decoration:none;letter-spacing:.01em" '+
-    'onclick="event.stopPropagation()">Second opinion: Ian\u2019s Casual Hall Predictor \u2197</a>';
+    'onclick="event.stopPropagation()">Second opinion: Ian\u2019s Casual Predictor \u2197</a>';
   function flexOf(k){ return new Date(k.slice(0,10)+'T'+(k.slice(-2)==='AM'?'06:30':'16:30')+':00'); }
   /* #dec8(final330): the call goes final an hour before dispatch (5:30 AM / 3:30 PM) and still updates if new sheets land before dispatch */
   function finalOf(k){ return new Date(k.slice(0,10)+'T'+(k.slice(-2)==='AM'?'05:30':'15:30')+':00'); }
