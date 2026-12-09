@@ -79,6 +79,7 @@
     }, true);
     tabs.appendChild(b);
   }
+  css();   /* the tab grid applies as soon as the Chamber opens, not only after Backing is tapped */
   arm();
   new MutationObserver(function () { try { arm(); } catch (e) {} }).observe(document.body || document.documentElement, { childList: true, subtree: true });
 })();
