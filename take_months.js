@@ -5,7 +5,7 @@
 (function () {
   if (window.__takeMonths) return; window.__takeMonths = 1;
   var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  var CSS = "#tkMonths .tkm-row{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line,rgba(122,130,138,.25));cursor:pointer}" +
+  var CSS = "#tkMonths .tkm-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line,rgba(122,130,138,.25));cursor:pointer}" +
     "#tkMonths .tkm-row:last-child{border-bottom:0}#tkMonths .tkm-row.on{background:rgba(224,169,109,.08)}" +
     "#tkMonths .tkm-m{font:700 14px Inter,system-ui,sans-serif;color:var(--bone,#eee)}#tkMonths .tkm-m small{display:block;font:500 11px Inter,sans-serif;color:var(--steel,#999)}" +
     "#tkMonths .tkm-g{font:800 17px 'Barlow Condensed',sans-serif;color:var(--copper-hi,#e0a96d);text-align:right;min-width:86px}" +
@@ -35,8 +35,8 @@
     var mx = Math.max.apply(null, ms.map(function (m) { return m.g; })) || 1, nowK = new Date().toISOString().slice(0, 7), h = "";
     ms.slice(0, 18).forEach(function (m) {
       var y = +m.k.slice(0, 4), mo = +m.k.slice(5, 7) - 1, on = open === m.k;
-      h += '<div class="tkm-row' + (on ? " on" : "") + '" data-k="' + m.k + '"><div class="tkm-m">' + MON[mo] + " " + y + "<small>" + (m.k === nowK ? "so far this month" : m.n + " shift" + (m.n === 1 ? "" : "s")) + "</small></div>" +
-        '<div class="tkm-s">' + Math.round(m.h).toLocaleString() + " hrs</div>" + '<div class="tkm-s">' + m.n + " job" + (m.n === 1 ? "" : "s") + "</div>" +
+      h += '<div class="tkm-row' + (on ? " on" : "") + '" data-k="' + m.k + '"><div class="tkm-m">' + MON[mo] + " " + y + "<small>" + m.n + " shift" + (m.n === 1 ? "" : "s") + (m.k === nowK ? " so far" : "") + "</small></div>" +
+        '<div class="tkm-s">' + Math.round(m.h).toLocaleString() + " hrs</div>" +
         '<div class="tkm-g">' + money(m.g) + "</div>" + '<div class="tkm-bar"><i style="width:' + Math.round(m.g / mx * 100) + '%"></i></div>';
       if (on) {
         h += '<div class="tkm-list">' + m.list.map(function (x) {
