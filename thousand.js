@@ -101,3 +101,4 @@
 (function(){ if (document.querySelector('script[src^="wire_labels.js"]')) return; var s=document.createElement('script'); s.src='wire_labels.js?v=dec8b'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="ban_screen.js"]')) return; var s=document.createElement('script'); s.src='ban_screen.js?v=dec8b'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="dm_resume.js"]')) return; var s=document.createElement('script'); s.src='dm_resume.js?v=dec8a'; s.defer=true; document.head.appendChild(s); })();
+(function(){ if (document.querySelector('script[src^="seat_recruit.js"]')) return; var s=document.createElement('script'); s.src='seat_recruit.js?v=dec8a'; s.defer=true; document.head.appendChild(s); })();
