@@ -138,10 +138,11 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           U="${SUPABASE_URL%/}/storage/v1/object/downloads"
-          for f in shadow-hook.apk; do
-            curl -fsS -X POST "$U/$f" -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
-              -H "x-upsert: true" -H "Content-Type: application/vnd.android.package-archive" --data-binary @"$RUNNER_TEMP/out/$f" >/dev/null
-          done
+          curl -fsS -X POST "$U/shadow-hook.apk" -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+            -H "x-upsert: true" -H "Content-Type: application/vnd.android.package-archive" --data-binary @"$RUNNER_TEMP/out/shadow-hook.apk" >/dev/null
+          # the Play Store bundle too, so it can be handed to the Play Console from the browser
+          curl -fsS -X POST "$U/shadow-hook.aab" -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+            -H "x-upsert: true" -H "Content-Type: application/octet-stream" --data-binary @"$RUNNER_TEMP/out/shadow-hook.aab" >/dev/null
           printf '{"build":%s,"at":"%s"}' "${{ github.run_number }}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RUNNER_TEMP/android.json"
           curl -fsS -X POST "$U/android.json" -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
             -H "x-upsert: true" -H "Content-Type: application/octet-stream" --data-binary @"$RUNNER_TEMP/android.json" >/dev/null
