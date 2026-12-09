@@ -56,8 +56,10 @@
   function lastWeek() {
     var out = [];
     try {
-      var d = new Date(); d.setDate(d.getDate() - 7);
-      var cut = d.toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
+      /* dec8: local dates (toISOString is UTC, so after 4 PM Pacific "today" was tomorrow and the window lost a day) */
+      function ymd(x) { return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); }
+      var now = new Date(), d = new Date(now); d.setDate(d.getDate() - 7);
+      var cut = ymd(d), today = ymd(now);   /* today and the 6 days before it */
       (window.DOCKETS || (typeof DOCKETS !== "undefined" ? DOCKETS : [])).forEach(function (j) {
         if (j && typeof j.date === "string" && j.date > cut && j.date <= today) out.push(j);
       });
