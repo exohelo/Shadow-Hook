@@ -4,7 +4,7 @@
    Data comes from km_letter_stats() / km_letter_members() — crown only on the server (names and cards are private). */
 (function () {
   if (window.__kmLetters) return; window.__kmLetters = 1;
-  var CSS = "#kmLettersCard{margin:0 0 14px;padding:12px;border-radius:14px;border:1px solid var(--line,rgba(122,130,138,.35));background:rgba(0,0,0,.08)}" +
+  var CSS = "#kmLettersCard{max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;margin:0 0 14px;padding:12px;border-radius:14px;border:1px solid var(--line,rgba(122,130,138,.35));background:rgba(0,0,0,.08)}" +
     "#kmLettersCard .kl-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:var(--copper-hi,#e0a96d);margin-bottom:8px}" +
     "#kmLettersCard .kl-h button{background:none;border:1px solid var(--line,#555);color:var(--steel,#aaa);border-radius:8px;padding:5px 9px;font:700 10.5px Inter,sans-serif;letter-spacing:.06em;cursor:pointer}" +
     "#kmLettersCard .kl-sum{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}" +
@@ -20,7 +20,8 @@
     "#kmLettersCard .kl-mem{margin:10px 0 4px;padding:10px;border-radius:12px;border:1px solid rgba(224,169,109,.4);background:rgba(224,169,109,.05)}" +
     "#kmLettersCard .kl-mem .kl-h{margin-bottom:6px}" +
     "#kmLettersCard .kl-st{font-size:11px;white-space:nowrap}" +
-    "#kmLettersCard .kl-scroll{overflow-x:auto}" +
+    "#kmLettersCard .kl-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}" +
+    "#kmSheet{overflow-x:hidden}" +
     "#kmLettersCard .kl-note{font:500 10.5px Inter,sans-serif;color:var(--steel,#999);margin-top:8px;line-height:1.5}";
   var ST = { rows: null, open: null, mem: {} };
   function sb() { try { return window.SB || (typeof SB !== "undefined" ? SB : null); } catch (e) { return null; } }
