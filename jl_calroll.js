@@ -23,7 +23,11 @@
     return true;
   }
   if (roll()) return;
-  var mo = new MutationObserver(function () { if (roll()) mo.disconnect(); });
+  var pend = 0;
+  var mo = new MutationObserver(function () {
+    if (pend) return;
+    pend = requestAnimationFrame(function () { pend = 0; if (roll()) mo.disconnect(); });
+  });
   mo.observe(document.documentElement, { childList: true, subtree: true });
   setTimeout(function () { try { mo.disconnect(); } catch (e) {} }, 60000);
 })();

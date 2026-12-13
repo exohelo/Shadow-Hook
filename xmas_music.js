@@ -98,10 +98,21 @@
     }
     btn.style.display = show ? "" : "none";
     btn.textContent = on ? "🔊" : starting ? "⏳" : "🎄";
-    btn.title = on ? "Christmas music — tap to stop" : "Tap for Christmas music";
+    var tt = on ? "Christmas music — tap to stop" : "Tap for Christmas music";
+    if (btn.title !== tt) btn.title = tt;
     btn.classList.toggle("on", on); btn.classList.toggle("dim", !on && !starting);
-    place();
+    placeSoon();
   }
+  /* dec12: place() measures the screen, which forces the phone to lay the page out. It used to run every 1.5s and on
+     every scroll event. Now it runs when something that moves the player changes, on resize/scroll (once per frame),
+     and as a safety check every ~4.5s so the hidden player can't drift off the tree. */
+  var lastSig = "", ticks = 0, rafP = 0;
+  function placeSoon(force) {
+    var sig = [on, starting, cover, fail, btn && btn.style.display, window.innerWidth, window.innerHeight].join("|");
+    if (!force && sig === lastSig && (++ticks % 3)) return;
+    lastSig = sig; place();
+  }
+  function placeFrame() { if (rafP) return; rafP = requestAnimationFrame(function () { rafP = 0; place(); }); }
 
   function load() {
     if (yt || fail) return; yt = "loading";
@@ -212,7 +223,7 @@
   function stop() { on = false; try { ready && yt.pauseVideo(); } catch (e) {} paint(); }
 
   document.addEventListener("visibilitychange", function () { if (document.hidden) { setCover(false); clearTimeout(autoT); if (on) stop(); else paint(); } });
-  window.addEventListener("resize", place); window.addEventListener("scroll", place, { passive: true });
+  window.addEventListener("resize", placeFrame); window.addEventListener("scroll", placeFrame, { passive: true });
   setInterval(function () {
     if (season() && !decorOff()) { if (!yt) load(); paint(); }
     else { if (on) stop(); if (btn) paint(); }
