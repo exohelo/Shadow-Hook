@@ -125,7 +125,7 @@
 
   function drawScreen() {   /* the winner's own Christmas draw screen: swap "we'll reach out" for the form button */
     var ov = $("xdDraw"); if (!ov || ov.__pz || !ov.querySelector(".xd-you")) return;
-    ov.__pz = 1;
+    ov.__pz = 1; css();
     var me = ov.querySelector(".xd-me"); if (me) me.textContent = "Merry Christmas! Fill out the prize form so I can send you the four seats.";
     var b = document.createElement("button"); b.type = "button"; b.className = "xd-pz"; b.textContent = "🎁 FILL OUT THE PRIZE FORM";
     b.addEventListener("click", async function () {
