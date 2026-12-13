@@ -91,6 +91,7 @@
       var k = b.getAttribute("data-pz");
       if (k === "x") close(); else if (k === "edit") sheet(w, true);
     });
+    d.addEventListener("input", function () { d.__typed = 1; });
     var f = $("pzForm");
     f && f.addEventListener("submit", async function (e) {
       e.preventDefault(); if (busy) return;
@@ -128,6 +129,7 @@
     var me = ov.querySelector(".xd-me"); if (me) me.textContent = "Merry Christmas! Fill out the prize form so I can send you the four seats.";
     var b = document.createElement("button"); b.type = "button"; b.className = "xd-pz"; b.textContent = "🎁 FILL OUT THE PRIZE FORM";
     b.addEventListener("click", async function () {
+      autoShown = true; clearTimeout(autoT);
       await load(true); var w = open1() || WINS[0];
       if (!w) return say("Hang on a moment and try again.");
       try { ov.querySelector("#xdX").click(); } catch (e) {}
@@ -136,6 +138,17 @@
     var who = ov.querySelector("#xdWho"); who && who.appendChild(b);
   }
 
+  /* the form opens on its own once per visit. The winner's draw screen comes first: wait for it (store builds don't
+     show it, so they don't wait), never cover it, and open the form when it closes. */
+  var autoT = 0;
+  function autoOpen(delay) {
+    clearTimeout(autoT);
+    autoT = setTimeout(function () {
+      var w = open1(); if (!w || autoShown || $("xdDraw") || $("pzSheet")) return;
+      autoShown = true; try { sessionStorage.setItem("pz_auto_" + w.raffle_id, "1"); } catch (e) {}
+      sheet(w);
+    }, delay);
+  }
   async function load(force) {
     if (!window.SB || !window.__shkUid) return false;
     if (!force && Date.now() - lastLoad < 60000) return true;
@@ -143,20 +156,30 @@
     try { var r = await window.SB.rpc("prize_claim_mine"); if (!r.error && Array.isArray(r.data)) WINS = r.data; } catch (e) {}
     pill();
     var w = open1();
-    if (w && !autoShown && !$("xdDraw") && !$("pzSheet")) {
+    if (w && !autoShown) {
       var seen = false; try { seen = sessionStorage.getItem("pz_auto_" + w.raffle_id) === "1"; } catch (e) {}
-      if (FORCE || !seen) { autoShown = true; try { sessionStorage.setItem("pz_auto_" + w.raffle_id, "1"); } catch (e) {} setTimeout(function () { if (!$("xdDraw")) sheet(w); }, 1200); }
-    } else if (FORCE && !autoShown && WINS[0]) { autoShown = true; setTimeout(function () { sheet(WINS[0]); }, 1200); }
+      if (FORCE || !seen) autoOpen(FORCE || STORE() ? 1500 : 12000);
+    } else if (FORCE && !autoShown && WINS[0] && !$("pzSheet")) { autoShown = true; setTimeout(function () { sheet(WINS[0]); }, 1200); }
     return true;
   }
 
   (function boot(n) {
     load(true).then(function (ok) {
-      if (!ok) { if (n < 90) setTimeout(function () { boot(n + 1); }, 2000); else if (FORCE) say("Sign in to Shadow Hook to fill out your prize form."); return; }
+      if (!ok) {
+        if (FORCE && n === 8) say("Sign in to Shadow Hook to fill out your prize form.");
+        if (n < 900) setTimeout(function () { boot(n + 1); }, 2000);   /* keeps waiting, so signing in later still works */
+        return;
+      }
       document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") load(false); });
       new MutationObserver(function (ms) {
-        for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++)
-          if (ms[i].addedNodes[j].id === "xdDraw") { setTimeout(drawScreen, 50); setTimeout(drawScreen, 4500); setTimeout(function () { load(true); }, 1500); }
+        for (var i = 0; i < ms.length; i++) {
+          for (var j = 0; j < ms[i].addedNodes.length; j++) if (ms[i].addedNodes[j].id === "xdDraw") {
+            clearTimeout(autoT);
+            var s = $("pzSheet"); if (s && !s.__typed) s.remove();
+            setTimeout(drawScreen, 50); setTimeout(drawScreen, 4500); setTimeout(function () { load(true); }, 1500);
+          }
+          for (var k = 0; k < ms[i].removedNodes.length; k++) if (ms[i].removedNodes[k].id === "xdDraw" && !autoShown) autoOpen(700);
+        }
       }).observe(document.body, { childList: true });
     });
   })(0);
