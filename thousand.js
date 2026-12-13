@@ -109,3 +109,4 @@
 (function(){ if (document.querySelector('script[src^="jl_calroll.js"]')) return; var s=document.createElement('script'); s.src='jl_calroll.js?v=dec12a'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="quiet_dom.js"]')) return; var s=document.createElement('script'); s.src='quiet_dom.js?v=dec12a'; (document.head||document.documentElement).appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="dk_camfix.js"]')) return; var s=document.createElement('script'); s.src='dk_camfix.js?v=dec12a'; s.defer=true; document.head.appendChild(s); })();
+(function(){ if (document.querySelector('script[src^="prize_claim.js"]')) return; var s=document.createElement('script'); s.src='prize_claim.js?v=dec12a'; s.defer=true; document.head.appendChild(s); })();
