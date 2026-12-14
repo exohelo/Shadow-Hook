@@ -11,6 +11,8 @@
   "use strict";
   if (window.SHK_HALL_GATE) return;
   var HALLS = { lalb: { label: "LA / Long Beach", sub: "Local 13" }, sf: { label: "SF Bay / Oakland", sub: "Local 10" } };
+  /* #dec13(lalbonly): for now the gate is LA/LB only; the hall switch shows only when more than one hall is on */
+  if (window.SHK_OTHER_HALLS !== true) delete HALLS.sf;
   var mode = "lalb";
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -53,6 +55,7 @@
   }
   function mountSwitch() {
     var body = $("formBody"), btn = $("joinBtn"); if (!body || !btn || $("hgSwitch")) return;
+    if (Object.keys(HALLS).length < 2) return;
     css();
     var sw = document.createElement("div"); sw.id = "hgSwitch"; sw.className = "hg-switch"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Your hall");
     sw.innerHTML = Object.keys(HALLS).map(function (k) { return '<button type="button" data-hall="' + k + '">' + esc(HALLS[k].label) + "<small>" + esc(HALLS[k].sub) + "</small></button>"; }).join("");

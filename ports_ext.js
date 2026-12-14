@@ -249,6 +249,12 @@
     };
   } catch (e) {}
 
+  /* #dec13(lalbonly) — for now the app is LA/LB only: SF/Oakland (Local 10) and San Diego (Local 29) are switched off
+     everywhere members or the Keymaster would see them (harbor port switcher, Oakland PMA sheets box, Chamber hall chips,
+     the gate's hall switch in hall_gate.js). Nothing is deleted: set window.SHK_OTHER_HALLS = true before this file loads
+     (or flip OTHER_HALLS_OFF here) to bring them back. */
+  var OTHER_HALLS_OFF = window.SHK_OTHER_HALLS !== true;
+  window.SHK_OTHER_HALLS_OFF = OTHER_HALLS_OFF;
   /* ------------------------------------------------------------------ the packs ------------------------------------------------------------------ */
   var PORT_META = { /* fallback when ports.js hasn't loaded the ports table yet */
     lalb: { short: "LA/LB", name: "Los Angeles / Long Beach", local: "ILWU Local 13", lat: 33.7701, lon: -118.1937, status: "live" },
@@ -285,6 +291,7 @@
   }
   function allCodes() {
     var c = ["lalb"];
+    if (OTHER_HALLS_OFF) return c;
     try { Object.keys(window.HARBOR_PACKS || {}).forEach(function (k) { c.indexOf(k) < 0 && c.push(k); }); } catch (e) {}
     return c;
   }
@@ -528,6 +535,7 @@
      same CHOOSE PMA PDF(s) button: PMA_API.add reads each header and files Oakland sheets under SF/OAK. */
   var OAK_LIST = "https://www.pmanet.org/members/bulletins-and-notices/oakland-dispatch/";
   function oakNote() {
+    if (OTHER_HALLS_OFF) { document.querySelectorAll(".oak-pma").forEach(function (x) { x.remove(); }); return; }
     var la = [].slice.call(document.querySelectorAll('a[href*="la-lb-dispatch"]')).filter(function (a) { return !a.closest(".oak-pma"); });
     la.forEach(function (a) {
       var host = a.closest("p,div"); if (!host || host.parentNode.querySelector(".oak-pma")) return;
@@ -555,6 +563,7 @@
     var ch = document.getElementById("scChamber"); if (!ch || !ch.classList.contains("on") || !window.SB) return;
     var v = await chamberView(); if (!v || !v.can) return;
     var row = document.getElementById("chHallSw");
+    if (OTHER_HALLS_OFF) { var hl = (v.halls || []).filter(function (h) { return h && h.code === "lalb"; }); if (hl.length < 2) { row && row.remove(); return; } }
     var html = '<span style="font:700 11px Inter,system-ui,sans-serif;letter-spacing:.14em;color:var(--steel,#999);text-transform:uppercase;margin-right:4px">Chamber of</span>' +
       (v.halls || []).map(function (h) {
         var on = h.code === v.port;
@@ -917,7 +926,7 @@
   function paintChip() {
     var b = document.getElementById("hmPick"); if (!b) return;
     var p = portOf(S.view), away = S.view !== S.home;
-    b.textContent = "◆ " + (p.short || S.view.toUpperCase()) + " ▾";
+    b.textContent = "◆ " + (p.short || S.view.toUpperCase()) + (allCodes().length > 1 ? " ▾" : "");
     b.classList.toggle("away", away);
     b.title = away ? "Exploring " + (p.name || p.short) + " — your hall is " + (portOf(S.home).short || S.home) : "Your hall · tap to explore another port";
     var note = document.getElementById("hmAway"), wrap = document.getElementById("hmWrap");
@@ -930,7 +939,7 @@
       }
     } else if (note) note.remove();
   }
-  function toggleMenu() { var m = document.getElementById("hmPickMenu"); m ? closeMenu() : openMenu(); }
+  function toggleMenu() { if (allCodes().length < 2) return closeMenu(); var m = document.getElementById("hmPickMenu"); m ? closeMenu() : openMenu(); }
   function closeMenu() { var m = document.getElementById("hmPickMenu"); m && m.remove(); }
   function openMenu() {
     closeMenu();
