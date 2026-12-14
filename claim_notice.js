@@ -21,6 +21,12 @@
       ".cn-note.ok{background:rgba(59,212,122,.1);border-color:rgba(59,212,122,.45);color:#BFF2D3}" +
       ".cn-note.up{background:rgba(255,120,90,.1);border-color:rgba(255,120,90,.45);color:#FFD0C4}" +
       ".rfl-win .cn-note,.rfl-fly-win .cn-note{margin:10px 0 0;text-align:center}" +
+      /* combined: the deadline rides inside the WINNER strip as its second line */
+      ".rfl-rail.cn-has{flex-wrap:wrap;row-gap:3px;border-color:rgba(242,193,78,.6)}" +
+      ".rfl-rail .cn-in{order:9;flex:0 0 100%;display:block;white-space:normal;font:600 11px/1.35 Inter,system-ui,sans-serif;letter-spacing:.01em;color:#FFE9B0;text-align:left}" +
+      ".rfl-rail .cn-in b{color:#fff;font-weight:700;letter-spacing:.01em;font-size:11px}" +
+      ".rfl-rail .cn-in.ok{color:#BFF2D3}.rfl-rail .cn-in.up{color:#FFD0C4}" +
+      "html.daylight .rfl-rail .cn-in{color:#5a3d00}html.daylight .rfl-rail .cn-in b{color:#1a1206}" +
       "html.daylight .cn-note{color:#5a3d00;background:rgba(242,193,78,.2)}html.daylight .cn-note b{color:#1a1206}" +
       "html.daylight .cn-note.ok{color:#0d4d2a}html.daylight .cn-note.up{color:#6b1a08}";
     document.head.appendChild(s);
@@ -42,6 +48,22 @@
     return { k: "", t: "⏳ " + h + " has until <b>" + E(when) + "</b> to claim the prize. If not, a new winner is drawn." };
   }
 
+  function shortMsg(w) {
+    if (w.claimed) return { k: "ok", t: "✅ Prize claimed." };
+    var due = new Date(w.due);
+    if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner will be drawn." };
+    var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return { k: "", t: "⏳ Has until <b>" + E(when) + "</b> to claim, or a new winner is drawn." };
+  }
+  function putIn(rail, w) {
+    var m = shortMsg(w), key = w.raffle_id + "|" + m.k + "|" + m.t;
+    var old = rail.nextElementSibling; if (old && old.classList.contains("cn-note")) old.remove();   /* the separate box from before */
+    var have = rail.querySelector(":scope > .cn-in");
+    rail.classList.add("cn-has");
+    if (have && have.getAttribute("data-k") === key) return;
+    if (!have) { have = document.createElement("span"); rail.appendChild(have); }
+    have.className = "cn-in" + (m.k ? " " + m.k : ""); have.setAttribute("data-k", key); have.innerHTML = m.t;
+  }
   function put(after, inside, w) {
     var m = msg(w), key = w.raffle_id + "|" + m.k + "|" + m.t, box = inside || after.parentNode;
     var have = inside ? inside.querySelector(":scope > .cn-note") : (after.nextElementSibling && after.nextElementSibling.classList.contains("cn-note") ? after.nextElementSibling : null);
@@ -62,7 +84,7 @@
     /* the WINNER strip on the home screen (main raffle and any second raffle) */
     document.querySelectorAll("#rflHost .rfl-rail, #rflHost2 .rfl-rail").forEach(function (rail) {
       if (!/WINNER/i.test(rail.textContent || "")) return;
-      var w = find(rail.textContent); if (w) put(rail, null, w);
+      var w = find(rail.textContent); if (w) putIn(rail, w);
     });
     /* the full banner, if a member keeps it open instead of the strip */
     document.querySelectorAll("#rflHost .rfl-bn").forEach(function (bn) {
@@ -79,7 +101,7 @@
     new MutationObserver(function (ms) {
       for (var i = 0; i < ms.length; i++) {
         var n = ms[i].target;
-        if (n && n.closest && n.closest(".cn-note")) continue;   /* our own writes */
+        if (n && n.closest && n.closest(".cn-note,.cn-in")) continue;   /* our own writes */
         if (n && n.closest && n.closest("#rflHost,#rflHost2,#rflSheet,#rflFlyer")) { kick(); return; }
         if (n === document.body) { kick(); return; }
       }
