@@ -41,7 +41,7 @@
       "#pzSheet .pz-go{width:100%;margin-top:8px;padding:15px;border:0;border-radius:14px;background:linear-gradient(180deg,#F7D271,#E0A92E);color:#241503;font:900 15px Inter,sans-serif;letter-spacing:.06em;cursor:pointer}",
       "#pzSheet .pz-go[disabled]{opacity:.6}",
       "#pzSheet .pz-x{width:100%;margin-top:6px;padding:11px;border:0;background:none;color:#8ea3c4;font:600 13.5px Inter,sans-serif;cursor:pointer}",
-      "#pzSheet .pz-done{padding:14px;border-radius:14px;background:rgba(59,212,122,.1);border:1px solid rgba(59,212,122,.4);margin:6px 0 10px}",
+      ".pz-due{margin:10px 0 4px;padding:9px 11px;border-radius:12px;background:rgba(242,193,78,.13);border:1px solid rgba(242,193,78,.5);color:#FFE9B0;font:600 13px/1.4 Inter,sans-serif}.pz-due b{color:#fff}#pzSheet .pz-done{padding:14px;border-radius:14px;background:rgba(59,212,122,.1);border:1px solid rgba(59,212,122,.4);margin:6px 0 10px}",
       "#pzSheet .pz-done b{color:#fff}",
       "#xdDraw .xd-pz{display:block;margin:12px auto 0;padding:13px 18px;border:0;border-radius:14px;background:linear-gradient(180deg,#F7D271,#E0A92E);color:#241503;font:900 14px Inter,sans-serif;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.35)}"
     ].join("\n");
@@ -61,6 +61,14 @@
     return "<ol><li>Fill this out so I can get your prize to you.</li><li>I'll reach out if I need anything else.</li></ol>";
   }
 
+  /* #dec13(claim7d): the official rules give the winner 7 days from the draw to send this form, or a new ticket is drawn */
+  function dueLine(w) {
+    if (!w || !w.drawn_at) return "";
+    var due = new Date(new Date(w.drawn_at).getTime() + 7 * 864e5), ms = due - Date.now();
+    var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    var left = ms <= 0 ? "time is up" : ms < 864e5 ? Math.max(1, Math.ceil(ms / 36e5)) + " hours left" : Math.ceil(ms / 864e5) + " days left";
+    return '<div class="pz-due">⏳ Send this by <b>' + E(when) + '</b> (' + left + '). If no form is in by then, a new winner is drawn.</div>';
+  }
   function sheet(w, edit) {
     css(); var old = $("pzSheet"); old && old.remove();
     var d = document.createElement("div"); d.id = "pzSheet"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Prize form");
@@ -71,7 +79,7 @@
         "<br><br>Watch your email for the Ticketmaster transfer and tap Accept. Questions? Message EXO.</div>" +
         '<button type="button" class="pz-go" data-pz="edit">FIX SOMETHING</button><button type="button" class="pz-x" data-pz="x">CLOSE</button></div>';
     } else {
-      d.innerHTML = '<div class="pz-card">' + head + steps(w) +
+      d.innerHTML = '<div class="pz-card">' + head + dueLine(w) + steps(w) +
         '<form id="pzForm" novalidate>' +
         '<label for="pzEm">Ticketmaster email</label><input id="pzEm" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="' + E(w.tm_email || "") + '">' +
         '<label for="pzEm2">Type it again</label><input id="pzEm2" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + E(w.tm_email || "") + '">' +
