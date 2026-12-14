@@ -100,6 +100,10 @@
       "#xmasBanner .xb-mini .xb-cd span{min-width:32px;padding:4px 2px 3px;border-radius:9px}",
       "#xmasBanner .xb-mini .xb-cd b{font-size:21px}#xmasBanner .xb-mini .xb-cd i{font-size:7px;letter-spacing:.08em}",
       "#xmasBanner .xb-mini .xb-cd.now b{font-size:17px}",
+      /* phones: the countdown takes the ENTER button's room plus a bit, so the half-size card slims down to fit 340 px */
+      "#xmasBanner .xb-cdmini{gap:8px}#xmasBanner .xb-cdmini .xb-mart{flex-basis:62px;height:62px}#xmasBanner .xb-cdmini .xb-mart img{left:-56px;width:176px}",
+      "#xmasBanner .xb-cdmini .xm-script,#xmasBanner .xb-cdmini .xb-mhead{font-size:17px}#xmasBanner .xb-cdmini .xb-mdraw{font-size:12px}",
+      "#xmasBanner .xb-cdmini .xb-cd span{min-width:30px}#xmasBanner .xb-cdmini .xb-cd b{font-size:20px}",
       "#xmasBanner .xb-in{animation:xbIn .35s ease both}@keyframes xbIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}",
       "#xmasBanner .xb-again{display:block;margin:8px 0 0 auto;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#CFE6FF;font:600 12px Inter,sans-serif;cursor:pointer}",
       ".xm-vid{position:relative;width:100%;background:#000}",
@@ -291,7 +295,7 @@
   }
   setInterval(cdTick, 1000);
   function miniHTML() {
-    if (cdOn()) return '<button type="button" class="xb-card xb-mini" data-xm="open" aria-label="Open the Christmas Day on Ice raffle \u2014 countdown to the draw">' +
+    if (cdOn()) return '<button type="button" class="xb-card xb-mini xb-cdmini" data-xm="open" aria-label="Open the Christmas Day on Ice raffle \u2014 countdown to the draw">' +
       '<div class="xb-mart"><img src="' + ART + '" alt="' + ALT + '"></div>' +
       '<div class="xb-mbody"><span class="xm-script">Christmas Day on Ice</span>' +
       '<span class="xm-bebas xb-mhead">WIN A FAMILY 4-PACK</span>' +
