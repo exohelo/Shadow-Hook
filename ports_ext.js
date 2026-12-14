@@ -731,7 +731,7 @@
       set: function (h) {
         var vid = null; for (var c = this.firstElementChild; c; c = c.nextElementSibling) if (c.classList.contains("rfl-vid")) { vid = c; break; }
         if (!vid) { IH.set.call(this, h); return; }
-        var tmp = document.createElement("div"); IH.set.call(tmp, h);
+        var tmp = document.createElement("div"); IH.set.call(tmp, h); Array.prototype.forEach.call(tmp.querySelectorAll(".rfl-vid"), function (x) { x.remove(); });
         var self = this; Array.prototype.slice.call(this.childNodes).forEach(function (n) { if (n !== vid) self.removeChild(n); });
         while (tmp.firstChild) this.insertBefore(tmp.firstChild, vid);
         var head = null; for (var d = this.firstElementChild; d && d !== vid; d = d.nextElementSibling) if (d.matches(".rfl-h,.rfl-hero,h2,.big")) { head = d; break; }
