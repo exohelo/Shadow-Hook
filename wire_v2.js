@@ -20,7 +20,7 @@
   var OFF=!!(cached&&cached.off); if(OFF)rows=null;
   function isKM(){ if(window.__isKM===true)return true; if(window.__isKM===false)return false;
     try{ return typeof window.K==='function'&&localStorage.getItem(window.K('km'))==='1'; }catch(e){ return false; } }
-  function hidden(){ return OFF&&!isKM(); }
+  function hidden(){ return OFF; }   /* dec13: hidden for the Keymaster too, so the Wire looks the way members see it; his view of the call is Command Center \u2192 Run the prediction */
   function paintOff(){
     var ps=document.getElementById('predStop'), mv=document.getElementById('wMoves'), src=document.getElementById('wSrc');
     if(window._predSource==='v2'||window._lastCall){ window._lastCall=null; window._predSource='OFF'; shared='';
@@ -238,10 +238,10 @@
     var mv=document.getElementById('wMoves'); if(!mv)return;
     var old=document.getElementById('v2KmOff');
     if(!(OFF&&isKM())){ old&&old.remove(); return; }
-    if(old)return;
+    if(old&&mv.contains(old))return; old&&old.remove();
     var d=document.createElement('span'); d.id='v2KmOff'; d.className='v2i'; d.setAttribute(mark,'1');
     d.style.cssText='display:block;margin-top:6px;color:#eeb46b';
-    d.textContent='\uD83D\uDD27 Hidden from members while it\u2019s rebuilt \u2014 only you see this call. Command Center \u2192 The Wire to turn it back on.';
+    d.textContent='Keymaster: this is what everyone sees. The model still runs \u2014 Command Center \u2192 \u26A1 THE WIRE \u2192 Run the prediction shows its calls, and \u201CShow it to members\u201D turns it back on.';
     mv.appendChild(d);
   }
   setInterval(kmLine,3000);
@@ -251,7 +251,7 @@
     row.style.cssText='display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(238,180,107,.25)';
     row.innerHTML='<span id="kmWireOffTx" class="sub" style="flex:1;line-height:1.45"></span><button type="button" id="kmWireOffBtn" class="btn" style="padding:8px 14px"></button>';
     card.appendChild(row);
-    function show(){ document.getElementById('kmWireOffTx').innerHTML=OFF?'<b style="color:#eeb46b">\uD83D\uDD27 Members don\u2019t see the prediction</b> \u2014 it says it\u2019s being rebuilt. It keeps running for you.':'<b style="color:var(--bone)">Members see the prediction.</b>';
+    function show(){ document.getElementById('kmWireOffTx').innerHTML=OFF?'<b style="color:#eeb46b">\uD83D\uDD27 The prediction is hidden</b> (from everyone, you too) \u2014 the Wire says it\u2019s being rebuilt. It keeps running: \u201CRun the prediction\u201D above shows its calls.':'<b style="color:var(--bone)">Members see the prediction.</b>';
       document.getElementById('kmWireOffBtn').textContent=OFF?'Show it to members':'Hide it (rebuilding)'; }
     show();
     document.getElementById('kmWireOffBtn').addEventListener('click',async function(){
