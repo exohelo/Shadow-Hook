@@ -23,7 +23,10 @@
   function icon(r){ return r.theme==='spooky'?'\uD83C\uDF83':'\uD83C\uDFC0'; }
 
   /* ---- the main module keeps the newest live raffle; everything else live is ours ---- */
-  function mainPick(rows){ return rows.find(function(x){ return x.status==='live'&&phase(x)!=='closed'; })||rows.find(function(x){ return x.status==='live'||x.status==='closed'; })||null; }
+  /* #dec13(onestrip): the main module also shows the newest winner (drawn in the last 5 days) when nothing is live, so
+     that raffle is the main one's too; before this the same winner showed twice (RAFFLE · WINNER strip and WINNER strip) */
+  function mainPick(rows){ return rows.find(function(x){ return x.status==='live'&&phase(x)!=='closed'; })||rows.find(function(x){ return x.status==='live'||x.status==='closed'; })
+    ||rows.find(function(x){ return x.status==='drawn'&&x.drawn_at&&Date.now()-new Date(x.drawn_at)<WINNER_DAYS*864e5; })||null; }
   async function load(){
     if(!window.SB)return;
     try{

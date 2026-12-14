@@ -719,11 +719,60 @@
     try { var r = await window.SB.from("raffles").select("id,title,video_url,status").not("video_url", "is", null).order("created_at", { ascending: false }).limit(5); RV.rows = r && !r.error ? r.data || [] : []; } catch (e) {}
     RV.at = Date.now(); return RV.rows;
   }
+  /* #dec13(rflautoplay) — the video starts on its own when the sheet opens (with sound when the phone allows it; if not,
+     it plays muted with a "Tap for sound" button), plays to the end, stops when the sheet closes, and is never restarted
+     by the sheet redrawing itself (index.html rebuilds #rflCard with innerHTML on open, after the ticket count loads, and
+     on every +/- tap — the guard below swaps everything around the video and leaves the player itself untouched). */
+  var IH = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+  function keepVid(card) {
+    if (card._rvKeep) return; card._rvKeep = 1;
+    Object.defineProperty(card, "innerHTML", { configurable: true,
+      get: function () { return IH.get.call(this); },
+      set: function (h) {
+        var vid = null; for (var c = this.firstElementChild; c; c = c.nextElementSibling) if (c.classList.contains("rfl-vid")) { vid = c; break; }
+        if (!vid) { IH.set.call(this, h); return; }
+        var tmp = document.createElement("div"); IH.set.call(tmp, h);
+        var self = this; Array.prototype.slice.call(this.childNodes).forEach(function (n) { if (n !== vid) self.removeChild(n); });
+        while (tmp.firstChild) this.insertBefore(tmp.firstChild, vid);
+        var head = null; for (var d = this.firstElementChild; d && d !== vid; d = d.nextElementSibling) if (d.matches(".rfl-h,.rfl-hero,h2,.big")) { head = d; break; }
+        if (!head) head = this.firstElementChild !== vid ? this.firstElementChild : null;
+        /* everything after the heading moves below the video (moving these is harmless; moving the iframe would reload it) */
+        var after = []; if (head) for (var n = head.nextSibling; n && n !== vid; n = n.nextSibling) after.push(n);
+        var ref = vid.nextSibling; after.forEach(function (n) { self.insertBefore(n, ref); });
+      } });
+  }
+  function ytPost(f, func, args) { try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [] }), "*"); } catch (e) {} }
+  window.addEventListener("message", function (e) {
+    if (!/youtube(-nocookie)?\.com$/.test(String(e.origin).replace(/^https?:\/\/(www\.)?/, ""))) return;
+    var d; try { d = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    var st = d && d.info && typeof d.info.playerState === "number" ? d.info.playerState : null; if (st == null) return;
+    document.querySelectorAll(".rfl-vid iframe").forEach(function (f) { if (f.contentWindow === e.source) f._rvState = st; });
+  });
+  function vidStart(v) {
+    var f = v.querySelector("iframe"); if (!f) return;
+    f.addEventListener("load", function () {
+      try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) {}
+      ytPost(f, "playVideo");
+      setTimeout(function () {
+        if (!v.isConnected || f._rvState === 1 || f._rvState === 3) return;
+        /* the phone blocked sound-on autoplay: start it muted and offer sound with one tap */
+        ytPost(f, "mute"); ytPost(f, "playVideo");
+        if (v.querySelector(".rfl-snd")) return;
+        var b = document.createElement("button"); b.type = "button"; b.className = "rfl-snd"; b.textContent = "🔊 Tap for sound";
+        b.style.cssText = "position:absolute;left:10px;bottom:10px;z-index:2;height:36px;padding:0 14px;border-radius:18px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.65);color:#fff;font:600 13px Inter,sans-serif;cursor:pointer";
+        b.addEventListener("click", function (ev) { ev.stopPropagation(); ytPost(f, "unMute"); ytPost(f, "setVolume", [100]); ytPost(f, "playVideo"); b.remove(); });
+        v.appendChild(b);
+      }, 2500);
+    });
+  }
   async function rflVideo() {
+    /* a closed sheet drops its video, so it stops playing and starts fresh next time */
+    ["rflSheet", "rflFlyer"].forEach(function (id) { var h = document.getElementById(id); if (h && !h.classList.contains("on")) h.querySelectorAll(".rfl-vid").forEach(function (v) { v.remove(); }); });
     var hosts = ["rflSheet", "rflFlyer"].map(function (id) { return document.getElementById(id); }).filter(function (h) { return h && h.classList.contains("on"); });
     if (!hosts.length) return;
     var rows = await rflVideos(); if (!rows.length) return;
     hosts.forEach(function (h) {
+      if (!h.classList.contains("on")) return;
       var card = h.querySelector(".sheet-card") || h, txt = (card.textContent || "").toUpperCase();
       var row = rows.find(function (x) { return x.title && txt.indexOf(String(x.title).toUpperCase().slice(0, 14)) >= 0; }) || (rows.length === 1 ? rows[0] : null);
       var id = row && ytId(row.video_url), have = card.querySelector(".rfl-vid");
@@ -732,13 +781,16 @@
       have && have.remove();
       var v = document.createElement("div"); v.className = "rfl-vid"; v.setAttribute("data-v", id);
       v.style.cssText = "position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;margin:6px 0 12px;background:#000;box-shadow:0 6px 24px rgba(0,0,0,.45)";
-      v.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1&modestbranding=1' + (ytStart(row.video_url) ? "&start=" + ytStart(row.video_url) : "") + '" title="' + esc(row.title || "Raffle video") + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>';
-      var first = card.querySelector(".rfl-h,.rfl-hero,h2,.big") || card.firstElementChild;
-      first && first.nextSibling ? card.insertBefore(v, first.nextSibling) : card.insertBefore(v, card.firstChild);
+      v.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&enablejsapi=1&rel=0&playsinline=1&modestbranding=1' + (ytStart(row.video_url) ? "&start=" + ytStart(row.video_url) : "") + '&origin=' + encodeURIComponent(location.origin) + '" title="' + esc(row.title || "Raffle video") + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>';
+      var first = null; for (var c = card.firstElementChild; c; c = c.nextElementSibling) if (c.matches(".rfl-h,.rfl-hero,h2,.big")) { first = c; break; }
+      first = first || card.firstElementChild;
+      first && first.parentNode === card ? card.insertBefore(v, first.nextSibling) : card.insertBefore(v, card.firstChild);
+      if (card.id === "rflCard") keepVid(card);
+      vidStart(v);
     });
   }
   (function watchRflVideo() {
-    var t = 0; new MutationObserver(function () { clearTimeout(t); t = setTimeout(rflVideo, 250); }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    var t = 0; new MutationObserver(function () { clearTimeout(t); t = setTimeout(rflVideo, 120); }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
   })();
   /* #nov3(xmasload) — the Christmas Day on Ice raffle's banner and flyer live in their own file */
   /* #nov4(rosterlalb) — the LA/LB gate's list, updated from PMA's Nov 2 hours report (CLRC-0044-2026) */
