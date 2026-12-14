@@ -8,11 +8,31 @@
 (function(){
   'use strict';
   if(window.__wireV2)return; window.__wireV2=true;
-  var rows=null, t=null, mark='data-v2', LS='shadowhook_wire_v2', LSV='shadowhook_wire_view', last=null;
+  var shared='', rows=null, t=null, mark='data-v2', LS='shadowhook_wire_v2', LSV='shadowhook_wire_view', last=null;
   /* #nov6(swipe): 'odds' = the bell curve over the band (default), 'board' = every letter from the start card to the stop */
   var view='odds'; try{ if(localStorage.getItem(LSV)==='board')view='board'; }catch(e){}
   /* #oct31(flash): paint the last call this phone saw the instant the Wire exists, so the old label never gets the screen first */
   try{ var cached=JSON.parse(localStorage.getItem(LS)||'null'); if(cached&&cached.rows&&Date.now()-cached.at<36*3600e3)rows=cached.rows; }catch(e){}
+  /* #dec13(rebuild): km_flags.wire_v2_off takes the call down for members while the model is recalibrated. The server
+     keeps computing and grading it (the Keymaster still sees it, marked hidden); members get the "being rebuilt"
+     note, no stop letter, nothing handed to the Dispatch Post. The server hides the rows too (RLS), so no old phone
+     can show a stale call. The last state is remembered so the next open paints the note straight away. */
+  var OFF=!!(cached&&cached.off); if(OFF)rows=null;
+  function isKM(){ if(window.__isKM===true)return true; if(window.__isKM===false)return false;
+    try{ return typeof window.K==='function'&&localStorage.getItem(window.K('km'))==='1'; }catch(e){ return false; } }
+  function hidden(){ return OFF&&!isKM(); }
+  function paintOff(){
+    var ps=document.getElementById('predStop'), mv=document.getElementById('wMoves'), src=document.getElementById('wSrc');
+    if(window._predSource==='v2'||window._lastCall){ window._lastCall=null; window._predSource='OFF'; shared='';
+      try{ typeof window.dpRefresh==='function'&&window.dpRefresh(); }catch(e){} try{ typeof window.renderMyOdds==='function'&&window.renderMyOdds(null,null); }catch(e){} }
+    if(!ps||!mv)return;
+    css();
+    if(!ps.querySelector('[data-v2off]'))ps.innerHTML='<span '+mark+'="1" data-v2off="1">\u2014</span>';
+    if(!mv.querySelector('[data-v2off]'))mv.innerHTML='<span '+mark+'="1" data-v2off="1"><span class="v2b">\uD83D\uDD27 THE PREDICTION IS BEING REBUILT</span>'+
+      '<span class="v2i">It\u2019s been off lately, so the call is down while the model is recalibrated. The Wire still tracks the board and every letter you post. The call comes back once it\u2019s on target again.</span></span>';
+    if(src){ src.className='wire-src est'; src.textContent='\u26A1 WIRE \u00B7 REBUILDING'; }
+    var c=document.getElementById('v2Curve'); c&&c.remove(); var v=document.getElementById('v2View'); v&&(v.style.display='none'); var dt=document.getElementById('v2Dots'); dt&&(dt.style.display='none');
+  }
   function css(){ if(document.getElementById('v2CSS'))return; var s=document.createElement('style'); s.id='v2CSS'; s.textContent=
     '#wMoves .v2b{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.06em;color:#dcd6c9}#wMoves .v2i{display:block;margin-top:3px;font:600 11px Inter,system-ui,sans-serif;color:#8f979e;line-height:1.5}'+
     '#wMoves .v2g{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;padding-top:5px;border-top:1px solid rgba(220,214,201,.08);font:600 11px Inter,system-ui,sans-serif;color:#8f979e}#wMoves .v2g b{color:#dcd6c9}#wMoves .v2g .ok{color:#7fcf8a}#wMoves .v2g .bad{color:#e8967a}'+
@@ -54,6 +74,8 @@
     var d=new Date(+m[1],+m[2]-1,+m[3]), sh='PM'; if(m[4]==='PM'){ d.setDate(d.getDate()+1); sh='AM'; }
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'_'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+'_'+sh; }
   function paint(){
+    if(hidden())return paintOff();
+    var v0=document.getElementById('v2View'); v0&&(v0.style.display='');
     var ps=document.getElementById('predStop'), mv=document.getElementById('wMoves'), src=document.getElementById('wSrc');
     if(!ps||!mv||!rows)return;
     css();
@@ -160,8 +182,8 @@
   }
   /* the Dispatch Post card, the "your number" line and the council line all read callFor(k) = window._lastCall for
      window._publishedKey. The old bot nulls those while it's off; hand them the v2 call instead, and repaint the Hall. */
-  var shared='';
   function share(up,L,stop,locked,early){
+    if(hidden())return;
     var sig=up.k+'|'+stop+'|'+up.lo+'|'+up.hi+'|'+(locked?'L':'')+(early?'E':'');
     /* the Dispatch Post's Prediction tile prints "stops lo–hi"; an early call reads "stops W–C · early" */
     window._lastCall={stop:stop,lo:up.lo,hi:early&&!locked?up.hi+' \u00B7 early':up.hi,pmove:Math.round(L),src:'v2',k:up.k,locked:locked,early:!!early};
@@ -169,14 +191,20 @@
     if(sig===shared)return; shared=sig;
     try{ typeof window.dpRefresh==='function'&&window.dpRefresh(); }catch(e){}
   }
-  setInterval(function(){ if(rows&&window._predSource!=='v2')paint(); },5000);
+  setInterval(function(){ if(hidden()){ var ps=document.getElementById('predStop'); if(window._lastCall||(ps&&!ps.querySelector('[data-v2off]')))paintOff(); } else if(rows&&window._predSource!=='v2')paint(); },5000);
   function load(){ if(!window.SB)return;
+    window.SB.from('km_flags').select('wire_v2_off').eq('id',1).maybeSingle().then(function(f){
+      if(f&&!f.error&&f.data)OFF=f.data.wire_v2_off===true;
+      if(hidden()){ rows=null; try{ localStorage.setItem(LS,JSON.stringify({at:Date.now(),off:true,rows:[]})); }catch(e){} paintOff(); kmLine(); return; }
+      load2();
+    },function(){ load2(); }); }
+  function load2(){
     window.SB.from('wire_call_v2_log').select('k,start_code,letters,stop,lo,hi,inputs,computed_at,locked_at,locked_letters,locked_stop,actual_moved').order('d',{ascending:false}).order('shift',{ascending:false}).limit(8)
-      .then(function(r){ if(r.error||!Array.isArray(r.data))return; rows=r.data; try{ localStorage.setItem(LS,JSON.stringify({at:Date.now(),rows:rows})); }catch(e){} paint(); },function(){}); }
-  if(rows){ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paint); else paint(); }
-  window.wireV2Paint=function(){ if(!rows)return false; paint(); return true; };
+      .then(function(r){ if(r.error||!Array.isArray(r.data))return; rows=r.data; try{ localStorage.setItem(LS,JSON.stringify({at:Date.now(),off:OFF,rows:OFF?[]:rows})); }catch(e){} paint(); kmLine(); },function(){}); }
+  if(rows||OFF){ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paint); else paint(); }
+  window.wireV2Paint=function(){ if(hidden()){ paintOff(); return true; } if(!rows)return false; paint(); return true; };
   /* repaint whenever index.html paints the training label over us */
-  new MutationObserver(function(){ clearTimeout(t); t=setTimeout(function(){ var ps=document.getElementById('predStop'); if(ps&&rows&&!ps.querySelector('['+mark+']'))paint(); },150); }).observe(document.body,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(function(){ clearTimeout(t); t=setTimeout(function(){ var ps=document.getElementById('predStop'); if(ps&&(rows||hidden())&&!ps.querySelector('['+mark+']'))paint(); },150); }).observe(document.body,{childList:true,subtree:true,characterData:true});
   setInterval(load,60000);
   /* #nov3(runbtn) — the Keymaster's "Run the prediction" button, at the top of the command center: recalculates every
      upcoming board right now (wire_run_now) and shows what each one says, or what it's still waiting on. */
@@ -206,7 +234,37 @@
       b.disabled=false; b.textContent='Run the prediction';
     });
   }
+  function kmLine(){
+    var mv=document.getElementById('wMoves'); if(!mv)return;
+    var old=document.getElementById('v2KmOff');
+    if(!(OFF&&isKM())){ old&&old.remove(); return; }
+    if(old)return;
+    var d=document.createElement('span'); d.id='v2KmOff'; d.className='v2i'; d.setAttribute(mark,'1');
+    d.style.cssText='display:block;margin-top:6px;color:#eeb46b';
+    d.textContent='\uD83D\uDD27 Hidden from members while it\u2019s rebuilt \u2014 only you see this call. Command Center \u2192 The Wire to turn it back on.';
+    mv.appendChild(d);
+  }
+  setInterval(kmLine,3000);
+  function offSwitch(){
+    var card=document.getElementById('kmWireRun'); if(!card||document.getElementById('kmWireOff'))return;
+    var row=document.createElement('div'); row.id='kmWireOff';
+    row.style.cssText='display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(238,180,107,.25)';
+    row.innerHTML='<span id="kmWireOffTx" class="sub" style="flex:1;line-height:1.45"></span><button type="button" id="kmWireOffBtn" class="btn" style="padding:8px 14px"></button>';
+    card.appendChild(row);
+    function show(){ document.getElementById('kmWireOffTx').innerHTML=OFF?'<b style="color:#eeb46b">\uD83D\uDD27 Members don\u2019t see the prediction</b> \u2014 it says it\u2019s being rebuilt. It keeps running for you.':'<b style="color:var(--bone)">Members see the prediction.</b>';
+      document.getElementById('kmWireOffBtn').textContent=OFF?'Show it to members':'Hide it (rebuilding)'; }
+    show();
+    document.getElementById('kmWireOffBtn').addEventListener('click',async function(){
+      var b=this, want=!OFF; b.disabled=true;
+      try{ var r=await window.SB.from('km_flags').update({wire_v2_off:want,updated_at:new Date().toISOString()}).eq('id',1).select('wire_v2_off');
+        if(r.error)throw r.error; if(!r.data||!r.data.length)throw new Error('not saved');
+        OFF=want; show(); kmLine(); load();
+        typeof toast==='function'&&toast(want?'\uD83D\uDD27 Prediction hidden from members':'\u26A1 Prediction is back on for members');
+      }catch(e){ typeof toast==='function'&&toast('Couldn\u2019t change it: '+((e&&e.message)||e)); }
+      b.disabled=false; });
+  }
   setInterval(runCard,2000);
+  setInterval(offSwitch,2000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden)load(); });
   var tries=0, w=setInterval(function(){ if(window.SB){ clearInterval(w); load(); } else if(++tries>120)clearInterval(w); },500);
 })();
