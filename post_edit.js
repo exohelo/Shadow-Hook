@@ -13,7 +13,14 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function isUuid(id) { return /^[0-9a-f-]{36}$/i.test(String(id || "")); }
 
+  function restoreEdit() {
+    if (!EDIT) return;
+    var p = document.querySelector('.bpost.mine[data-sid="' + String(EDIT.sid).replace(/"/g, "") + '"]');
+    if (!p) return;   /* not on screen right now (another tab): keep the draft until it is */
+    if (!p.querySelector(".pe-box")) open(p, EDIT);
+  }
   function decorate() {
+    try { restoreEdit(); } catch (e) {}
     document.querySelectorAll(".bpost.mine[data-sid]").forEach(function (p) {
       var del = p.querySelector(".bp-head .feed-del"), sid = p.getAttribute("data-sid");
       if (!del || !isUuid(sid) || p.querySelector(".bp-head .feed-edit")) return;
@@ -24,6 +31,7 @@
   /* #dec13(editsong): photo and video posts can add, change or remove their song while editing. It reuses the
      composer's own picker (openMusicPicker / msSlotPaint, which paint into #styMusicSlot and keep the pick in
      _styMusic) and saves through story_edit(p_music, p_set_music). */
+  var EDIT = null;   /* the edit in progress {sid, draft, song0}: if the Board redraws, the box comes back with it */
   function storyOf(sid) { try { var a = typeof ALL_STORIES !== "undefined" ? ALL_STORIES : (window.ALL_STORIES || []); for (var i = 0; i < a.length; i++) if (String(a[i].id) === String(sid)) return a[i]; } catch (e) {} return null; }
   function noteJSON(s) { try { var n = String(s && s.note || ""); if (n.charAt(0) !== "{") return {}; var o = JSON.parse(n); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
   function canSong(s) { return !!s && (s.platform === "hook-img" || s.platform === "hook-vid") && typeof openMusicPicker === "function" && typeof msSlotPaint === "function"; }
@@ -31,22 +39,24 @@
   function setSong(m) { try { _styMusic = m; } catch (e) {} }
   function stopSong() { try { typeof msStop === "function" && msStop(); } catch (e) {} }
   function currentText(p) { var t = p.querySelector(".bp-txt, .bp-say"); if (!t) return ""; var c = t.cloneNode(true); c.querySelectorAll("br").forEach(function (br) { br.replaceWith("\n"); }); return c.textContent; }
-  function open(p) {
+  function open(p, restore) {
     if (p.querySelector(".pe-box")) return;
     css();
     var t = p.querySelector(".bp-txt, .bp-say"), box = document.createElement("div");
     box.className = "pe-box";
     var sid0 = p.getAttribute("data-sid"), st = storyOf(sid0), song = canSong(st) && !document.querySelector("#storySheet.on #styMusicSlot");
-    var nj = song ? noteJSON(st) : {}, song0 = song ? JSON.stringify(nj.m || null) : null;
+    var nj = song ? noteJSON(st) : {}, song0 = restore ? restore.song0 : (song ? JSON.stringify(nj.m || null) : null);
     box.innerHTML = '<textarea maxlength="2000" aria-label="Your post"></textarea>' + (song ? '<div class="ms-slot pe-song" id="styMusicSlot"></div>' : '') + '<div class="pe-row"><button type="button" class="pe-cancel">Cancel</button><button type="button" class="pe-save">Save</button></div>';
-    box.querySelector("textarea").value = currentText(p);
+    box.querySelector("textarea").value = restore ? restore.draft : currentText(p);
+    EDIT = { sid: sid0, draft: box.querySelector("textarea").value, song0: song0 };
+    box.querySelector("textarea").addEventListener("input", function () { if (EDIT && EDIT.sid === sid0) EDIT.draft = this.value; });
     if (t) { t.style.display = "none"; t.insertAdjacentElement("afterend", box); }
     else { var head = p.querySelector(".bp-head"); (p.querySelector(".bp-dock") || head).insertAdjacentElement("afterend", box); }
     /* #nov18: taps inside the editor stay in the editor (a tap on the post opens the photo viewer) */
     ["click", "pointerup", "touchend"].forEach(function (ev) { box.addEventListener(ev, function (e) { e.stopPropagation(); }); });
-    if (song) { setSong(nj.m ? Object.assign({}, nj.m) : null); try { msSlotPaint(); } catch (e) {} }
-    var ta = box.querySelector("textarea"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-    box.querySelector(".pe-cancel").addEventListener("click", function (e) { e.stopPropagation(); if (song) { stopSong(); setSong(null); } box.remove(); t && (t.style.display = ""); });
+    if (song) { if (!restore) setSong(nj.m ? Object.assign({}, nj.m) : null); try { msSlotPaint(); } catch (e) {} }   /* a restored box keeps the song already picked */
+    var ta = box.querySelector("textarea"); try { ta.focus(restore ? { preventScroll: true } : undefined); } catch (e) { ta.focus(); } ta.setSelectionRange(ta.value.length, ta.value.length);
+    box.querySelector(".pe-cancel").addEventListener("click", function (e) { e.stopPropagation(); EDIT = null; if (song) { stopSong(); setSong(null); } box.remove(); t && (t.style.display = ""); });
     box.querySelector(".pe-save").addEventListener("click", async function (e) {
       e.stopPropagation();
       var text = ta.value.trim(), sid = p.getAttribute("data-sid"), btn = this;
@@ -57,6 +67,7 @@
         if (songChanged) { args.p_music = cur ? { id: cur.id, n: cur.n, a: cur.a, art: cur.art, p: cur.p, u: cur.u } : null; args.p_set_music = true; }
         var r = await window.SB.rpc("story_edit", args);
         if (r && r.error) throw r.error;
+        EDIT = null;
         if (song) { stopSong(); setSong(null); }
         var html = esc(text).replace(/\n/g, "<br>");
         if (t) { t.innerHTML = html; t.style.display = text ? "" : "none"; }
