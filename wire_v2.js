@@ -210,29 +210,13 @@
      upcoming board right now (wire_run_now) and shows what each one says, or what it's still waiting on. */
   var DOWF={Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday'};
   function kName(k){ var m=/^\d{4}-(\d{2})-(\d{2})_(\w{3})_(AM|PM)$/.exec(k||''); return m?(DOWF[m[3]]||m[3])+' '+(m[4]==='AM'?'day':'night')+' '+(+m[1])+'/'+(+m[2]):k; }
-  function runCard(){
+  function runCard(){   /* dec13: the old model is deleted, so no "Run the prediction" button; the card keeps the show/hide switch */
     var jump=document.getElementById('kmJump'); if(!jump||document.getElementById('kmWireRun'))return;
     var c=document.createElement('div'); c.id='kmWireRun';
     c.style.cssText='margin:0 0 12px;padding:10px 12px;border:1px solid rgba(238,180,107,.45);border-radius:12px';
-    c.innerHTML='<div style="display:flex;align-items:center;gap:10px"><b style="font:700 14px Barlow Condensed,sans-serif;letter-spacing:.12em;color:var(--copper-hi,#e8a33d)">\u26A1 THE WIRE</b>'+
-      '<button type="button" id="kmWireRunBtn" class="btn" style="margin-left:auto;padding:8px 14px">Run the prediction</button></div>'+
-      '<div id="kmWireRunOut" class="sub" style="margin-top:8px;line-height:1.55">Recalculates every board that isn\u2019t locked yet, right now. (It also runs on its own every 5 minutes.)</div>';
+    c.innerHTML='<div style="display:flex;align-items:center;gap:10px"><b style="font:700 14px Barlow Condensed,sans-serif;letter-spacing:.12em;color:var(--copper-hi,#e8a33d)">\u26A1 THE WIRE</b></div>'+
+      '<div class="sub" style="margin-top:8px;line-height:1.55">The old prediction model was deleted Dec 13 (backup saved). The data it learned from is kept and still collected every minute: every board\u2019s PMA total, hall count, start card and letters moved.</div>';
     jump.insertAdjacentElement('afterend',c);
-    document.getElementById('kmWireRunBtn').addEventListener('click',async function(){
-      var b=this,out=document.getElementById('kmWireRunOut'); b.disabled=true; b.textContent='Running\u2026';
-      try{
-        var r=await window.SB.rpc('wire_run_now',{p_port:'lalb'}); if(r.error)throw r.error;
-        var bs=(r.data&&r.data.boards)||[];
-        out.innerHTML=bs.length?bs.map(function(x){
-          var name='<b style="color:var(--bone)">'+esc(kName(x.k))+'</b>';
-          if(x.locked)return name+' \u00B7 '+esc(x.stop)+' ('+esc(x.lo)+'\u2013'+esc(x.hi)+') \uD83D\uDD12 locked';
-          if(!x.ok)return name+' \u00B7 <span style="color:var(--steel)">'+esc(x.why||'not ready')+'</span>';
-          return name+' \u00B7 <b style="color:var(--copper-hi,#e8a33d)">'+esc(x.stop)+'</b> ('+esc(x.lo)+'\u2013'+esc(x.hi)+')'+(x.early?' \u00B7 early':'')+' \u00B7 hall '+esc(x.hall)+' \u00B7 PMA '+esc(x.pma);
-        }).join('<br>'):'No upcoming boards to call.';
-        load();
-      }catch(e){ out.textContent='Couldn\u2019t run it: '+((e&&e.message)||e); }
-      b.disabled=false; b.textContent='Run the prediction';
-    });
   }
   function kmLine(){
     var mv=document.getElementById('wMoves'); if(!mv)return;
@@ -241,7 +225,7 @@
     if(old&&mv.contains(old))return; old&&old.remove();
     var d=document.createElement('span'); d.id='v2KmOff'; d.className='v2i'; d.setAttribute(mark,'1');
     d.style.cssText='display:block;margin-top:6px;color:#eeb46b';
-    d.textContent='Keymaster: this is what everyone sees. The model still runs \u2014 Command Center \u2192 \u26A1 THE WIRE \u2192 Run the prediction shows its calls, and \u201CShow it to members\u201D turns it back on.';
+    d.textContent='Keymaster: this is what everyone sees. The old model is deleted; the Wire stays like this until the new one is built.';
     mv.appendChild(d);
   }
   setInterval(kmLine,3000);
@@ -251,7 +235,7 @@
     row.style.cssText='display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(238,180,107,.25)';
     row.innerHTML='<span id="kmWireOffTx" class="sub" style="flex:1;line-height:1.45"></span><button type="button" id="kmWireOffBtn" class="btn" style="padding:8px 14px"></button>';
     card.appendChild(row);
-    function show(){ document.getElementById('kmWireOffTx').innerHTML=OFF?'<b style="color:#eeb46b">\uD83D\uDD27 The prediction is hidden</b> (from everyone, you too) \u2014 the Wire says it\u2019s being rebuilt. It keeps running: \u201CRun the prediction\u201D above shows its calls.':'<b style="color:var(--bone)">Members see the prediction.</b>';
+    function show(){ document.getElementById('kmWireOffTx').innerHTML=OFF?'<b style="color:#eeb46b">\uD83D\uDD27 The prediction is off</b> \u2014 the Wire tells everyone it\u2019s being rebuilt. Leave this off until the new model is in.':'<b style="color:var(--bone)">Members see the prediction.</b>';
       document.getElementById('kmWireOffBtn').textContent=OFF?'Show it to members':'Hide it (rebuilding)'; }
     show();
     document.getElementById('kmWireOffBtn').addEventListener('click',async function(){
