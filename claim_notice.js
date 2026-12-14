@@ -1,0 +1,92 @@
+/* claim_notice.js — #dec13(claimnotice). A public line under the raffle WINNER strip and inside the winner box
+   (raffle sheet and flyer) so everyone sees the 7-day claim rule:
+     waiting  → "⏳ BARNACLE_DRAKE_71 has until Sun, Dec 20, 8:00 PM to claim the prize. If not, a new winner is drawn."
+     claimed  → "✅ Prize claimed by BARNACLE_DRAKE_71."
+     time up  → "⌛ Claim time ran out. A new winner will be drawn."
+   Data: raffle_claim_public() returns only claimed yes/no and the deadline, nothing from the winner's form.
+   Loaded from thousand.js. */
+(function () {
+  "use strict";
+  if (window.__claimNotice) return; window.__claimNotice = true;
+  var ROWS = [], AT = 0, T = 0;
+  var E = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+
+  function css() {
+    if (document.getElementById("cnCss")) return;
+    var s = document.createElement("style"); s.id = "cnCss";
+    s.textContent =
+      ".cn-note{margin:6px 2px 0;padding:7px 10px;border-radius:10px;font:600 11.5px/1.4 Inter,system-ui,sans-serif;letter-spacing:.01em;text-align:left;" +
+      "background:rgba(242,193,78,.12);border:1px solid rgba(242,193,78,.45);color:#FFE9B0}" +
+      ".cn-note b{color:#fff;font-weight:700}" +
+      ".cn-note.ok{background:rgba(59,212,122,.1);border-color:rgba(59,212,122,.45);color:#BFF2D3}" +
+      ".cn-note.up{background:rgba(255,120,90,.1);border-color:rgba(255,120,90,.45);color:#FFD0C4}" +
+      ".rfl-win .cn-note,.rfl-fly-win .cn-note{margin:10px 0 0;text-align:center}" +
+      "html.daylight .cn-note{color:#5a3d00;background:rgba(242,193,78,.2)}html.daylight .cn-note b{color:#1a1206}" +
+      "html.daylight .cn-note.ok{color:#0d4d2a}html.daylight .cn-note.up{color:#6b1a08}";
+    document.head.appendChild(s);
+  }
+
+  async function load() {
+    if (!window.SB || Date.now() - AT < 120000) return;
+    AT = Date.now();
+    try { var r = await window.SB.rpc("raffle_claim_public"); if (!r.error && Array.isArray(r.data)) ROWS = r.data; } catch (e) {}
+    paint();
+  }
+
+  function msg(w) {
+    var h = "<b>" + E(w.winner_handle) + "</b>";
+    if (w.claimed) return { k: "ok", t: "✅ Prize claimed by " + h + "." };
+    var due = new Date(w.due);
+    if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner will be drawn." };
+    var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return { k: "", t: "⏳ " + h + " has until <b>" + E(when) + "</b> to claim the prize. If not, a new winner is drawn." };
+  }
+
+  function put(after, inside, w) {
+    var m = msg(w), key = w.raffle_id + "|" + m.k + "|" + m.t, box = inside || after.parentNode;
+    var have = inside ? inside.querySelector(":scope > .cn-note") : (after.nextElementSibling && after.nextElementSibling.classList.contains("cn-note") ? after.nextElementSibling : null);
+    if (have && have.getAttribute("data-k") === key) return;
+    if (!have) { have = document.createElement("div"); inside ? inside.appendChild(have) : box.insertBefore(have, after.nextSibling); }
+    have.className = "cn-note" + (m.k ? " " + m.k : ""); have.setAttribute("data-k", key); have.innerHTML = m.t;
+  }
+
+  function find(text) {
+    var t = String(text || "").toUpperCase();
+    for (var i = 0; i < ROWS.length; i++) if (ROWS[i].winner_handle && t.indexOf(String(ROWS[i].winner_handle).toUpperCase()) >= 0) return ROWS[i];
+    return null;
+  }
+
+  function paint() {
+    if (!ROWS.length) return;
+    css();
+    /* the WINNER strip on the home screen (main raffle and any second raffle) */
+    document.querySelectorAll("#rflHost .rfl-rail, #rflHost2 .rfl-rail").forEach(function (rail) {
+      if (!/WINNER/i.test(rail.textContent || "")) return;
+      var w = find(rail.textContent); if (w) put(rail, null, w);
+    });
+    /* the full banner, if a member keeps it open instead of the strip */
+    document.querySelectorAll("#rflHost .rfl-bn").forEach(function (bn) {
+      var w = find(bn.textContent); if (w && /WINNER/i.test(bn.textContent || "")) put(bn, null, w);
+    });
+    /* the winner box in the raffle sheet and in the flyer */
+    document.querySelectorAll(".rfl-win, .rfl-fly-win").forEach(function (box) {
+      var w = find(box.textContent); if (w) put(null, box, w);
+    });
+  }
+
+  function kick() { clearTimeout(T); T = setTimeout(function () { load(); paint(); }, 200); }
+  function start() {
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var n = ms[i].target;
+        if (n && n.closest && n.closest(".cn-note")) continue;   /* our own writes */
+        if (n && n.closest && n.closest("#rflHost,#rflHost2,#rflSheet,#rflFlyer")) { kick(); return; }
+        if (n === document.body) { kick(); return; }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+    setInterval(function () { if (!document.hidden) { AT = 0; load(); } }, 120000);
+    setInterval(function () { if (!document.hidden) paint(); }, 30000);   /* "time up" flips on its own */
+    var tries = 0, iv = setInterval(function () { if (window.SB || ++tries > 40) { clearInterval(iv); load(); } }, 500);
+  }
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();
