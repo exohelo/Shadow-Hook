@@ -193,5 +193,5 @@
   })(0);
 
   /* preview on this phone only (nothing is sent): prizeClaimPreview() */
-  window.prizeClaimPreview = function () { sheet({ raffle_id: "preview", design: "xmas-ice", title: "DISNEY ON ICE · FAMILY 4-PACK", claimed: false }); };
+  window.prizeClaimPreview = function () { sheet({ raffle_id: "preview", design: "xmas-ice", title: "DISNEY ON ICE · FAMILY 4-PACK", claimed: false, drawn_at: "2026-12-14T04:00:00Z" }); };
 })();
