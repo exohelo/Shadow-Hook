@@ -110,6 +110,10 @@
   function place() {
     if (photoOpen()) { cur = null; if (btn) btn.classList.remove("on"); return; }
     var L = top();
+    /* #dec13(sheetclose): a pop-up sheet pulls down to close, so if it also has its own Close / Done button anywhere
+       (like a member's profile card), it doesn't need this ✕ in its corner too */
+    var ownClose = L && L.box && L.box.classList && L.box.classList.contains("sheet") && !!closeIn(L.box);
+    if (ownClose) { cur = L; if (btn) btn.classList.remove("on"); return; }   /* Esc on a computer still closes it */
     if (!L || hasTopExit(L.box, L.el.getBoundingClientRect())) { cur = null; if (btn) btn.classList.remove("on"); return; }
     cur = L;
     if (!btn) {
