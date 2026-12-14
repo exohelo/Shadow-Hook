@@ -247,7 +247,7 @@ function scZoomLb(src) {
             SC.table = [], SC.motions = [], SC.jobs = [], SC.line = [], SC.inbox = [], SC.bans = [], SC.succession = null, SC.announce = null;
             return
         }
-        var rs = await Promise.all([SB.from("sc_table").select("id,uid,handle,letter,kind,body,media,created_at,edited_at").order("created_at", {
+        var rs = await Promise.all([SB.from("sc_table").select("id,uid,handle,letter,kind,body,media,created_at,edited_at,reply_to,reply_handle,reply_snip").order("created_at", {
             ascending: !1
         }).limit(200), SB.from("sc_motions").select("*").order("created_at", {
             ascending: !1
@@ -266,7 +266,10 @@ function scZoomLb(src) {
                 body: esc(x.body),
                 raw: x.body || "",
                 edited: !!x.edited_at,
-                at: ts(x.created_at)
+                at: ts(x.created_at),
+                rto: x.reply_to || null,
+                rh: x.reply_handle || "",
+                rs: x.reply_snip || ""
             }
         });
         var votes = {};
@@ -1306,12 +1309,17 @@ function tableHTML(w){
     var lab=dl===today?"Today":dl===y?"Yesterday":new Date(m.at).toLocaleDateString(void 0,{weekday:"long",month:"short",day:"numeric"});
     if(lab!==lastDay){out+='<div class="sc-day">'+lab+"</div>";lastDay=lab}
     var head=m.who===SC.head.handle,sys=m.who==="THE TABLE",mine=!sys&&m.who===w.handle;
-    out+='<div class="sc-msg'+(sys?" sys":"")+'">'+(sys?'<div class="av sys">\u00B7</div>':avHTML(m.who,m.uid,head?"\u269C":esc(m.letter),head?" head":""))+'<div><div class="who"><b data-scpp="'+(sys?"":esc(m.who))+'">'+esc(sys?"The Table":nameOf(m.who,m.uid))+"</b>"+(sys?"":'<span class="role">'+(head?"Keymaster":"Seat of "+esc(m.letter))+"</span>")+"<span>"+ago(m.at)+(m.edited?" · edited":"")+"</span></div>"+(m.raw?'<div class="bd">'+bodyHTML(m.raw)+"</div>":"")+attHTML(m.media)+(mine||w.head?'<div class="sc-mact">'+(mine?'<button type="button" data-scmsg="edit" data-c="'+m.id+'">Edit</button>':"")+'<button type="button" data-scmsg="del" data-c="'+m.id+'">Delete</button></div>':"")+"</div></div>";
+    var rq=m.rto?'<button type="button" class="sc-rq" data-scjump="'+esc(m.rto)+'"><b>\u21A9 '+esc(m.rh==="THE TABLE"?"The Table":nameOf(m.rh))+'</b><span>'+esc(m.rs||"")+'</span></button>':"";
+    out+='<div class="sc-msg'+(sys?" sys":"")+'" data-scid="'+esc(m.id)+'">'+(sys?'<div class="av sys">\u00B7</div>':avHTML(m.who,m.uid,head?"\u269C":esc(m.letter),head?" head":""))+'<div><div class="who"><b data-scpp="'+(sys?"":esc(m.who))+'">'+esc(sys?"The Table":nameOf(m.who,m.uid))+"</b>"+(sys?"":'<span class="role">'+(head?"Keymaster":"Seat of "+esc(m.letter))+"</span>")+"<span>"+ago(m.at)+(m.edited?" · edited":"")+"</span></div>"+rq+(m.raw?'<div class="bd">'+bodyHTML(m.raw)+"</div>":"")+attHTML(m.media)+'<div class="sc-mact"><button type="button" data-scmsg="reply" data-c="'+m.id+'">\u21A9 Reply</button>'+(mine?'<button type="button" data-scmsg="edit" data-c="'+m.id+'">Edit</button>':"")+(mine||w.head?'<button type="button" data-scmsg="del" data-c="'+m.id+'">Delete</button>':"")+'</div>'+"</div></div>";
   });
   return ring+'<div class="sc-sec">The Table</div>'+(out||'<p class="sc-p dim">Nothing said yet. Speak to the table below.</p>');
 }
+function replyChipHTML(){
+  var r=SC._replyTo; if(!r)return '<div class="sc-rchip" id="scRChip"></div>';
+  return '<div class="sc-rchip on" id="scRChip"><span><b>\u21A9 Replying to '+esc(r.who==="THE TABLE"?"The Table":nameOf(r.who))+'</b>'+esc(r.snip||"")+'</span><button type="button" data-screx="1" aria-label="Cancel the reply">\u2715</button></div>';
+}
 function composeHTML(){
-  return '<div class="sc-compose"><div class="sc-tray" id="scTray"><label><i>🖼</i>Photo<input type="file" accept="image/*" multiple hidden data-scatt="img"></label><label><i>📄</i>File<input type="file" accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" multiple hidden data-scatt="file"></label><button type="button" data-scc="att-link"><i>🔗</i>Link</button><button type="button" data-scc="att-yt"><i>▶</i>YouTube</button></div><div class="sc-pend" id="scPend">'+pendHTML()+'</div><button type="button" class="sc-plus" data-scc="att-open" aria-label="Attach">+</button><textarea class="sc-in" id="scSay" rows="1" maxlength="2000" placeholder="Speak to the table\u2026"></textarea><button type="button" class="sc-btn" data-scc="say">Say</button></div>';
+  return replyChipHTML()+'<div class="sc-compose"><div class="sc-tray" id="scTray"><label><i>🖼</i>Photo<input type="file" accept="image/*" multiple hidden data-scatt="img"></label><label><i>📄</i>File<input type="file" accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" multiple hidden data-scatt="file"></label><button type="button" data-scc="att-link"><i>🔗</i>Link</button><button type="button" data-scc="att-yt"><i>▶</i>YouTube</button></div><div class="sc-pend" id="scPend">'+pendHTML()+'</div><button type="button" class="sc-plus" data-scc="att-open" aria-label="Attach">+</button><textarea class="sc-in" id="scSay" rows="1" maxlength="2000" placeholder="Speak to the table\u2026"></textarea><button type="button" class="sc-btn" data-scc="say">Say</button></div>';
 }
 
 /* ===== MOTIONS ===== */
@@ -1688,6 +1696,15 @@ function headerHTML(w,N,realHead,pvL){
     }), document.addEventListener("click", function(ev) {
         var sh = $("scChamber");
         if (!(!sh || !sh.classList.contains("on"))) {
+            var rx = ev.target.closest && ev.target.closest("[data-screx]");
+            if (rx) { SC._replyTo = null; var rc1 = $("scRChip"); rc1 && (rc1.outerHTML = replyChipHTML()); return }
+            var jq = ev.target.closest && ev.target.closest("[data-scjump]");
+            if (jq) {   /* tap a reply's quote: scroll to the message it answered and flash it */
+                var tgt = document.querySelector('#scChamber .sc-msg[data-scid="' + jq.getAttribute("data-scjump").replace(/"/g, "") + '"]');
+                if (tgt) { try { tgt.scrollIntoView({ block: "center", behavior: "smooth" }) } catch (e) { tgt.scrollIntoView() } tgt.classList.remove("sc-flash"); void tgt.offsetWidth; tgt.classList.add("sc-flash") }
+                else say("That message isn\u2019t on the table anymore.");
+                return
+            }
             var w = me(),
                 t = ev.target.closest && ev.target.closest("[data-sct]");
             if (t && !ev.target.closest("[data-scmsg]")) {
@@ -1932,6 +1949,13 @@ function headerHTML(w,N,realHead,pvL){
                         return x3.id === tid
                     })[0];
                 if (!tm) return;
+                if (tb.getAttribute("data-scmsg") === "reply") {
+                    var snip = String(tm.raw || "").replace(/\s+/g, " ").trim(); if (!snip && tm.media && tm.media.length) snip = "\uD83D\uDCCE attachment";
+                    SC._replyTo = { id: tm.id, who: tm.who, snip: snip.length > 140 ? snip.slice(0, 139) + "\u2026" : snip };
+                    var rc = $("scRChip"); rc && (rc.outerHTML = replyChipHTML());
+                    var box = $("scSay"); if (box) { box.focus(); try { box.scrollIntoView({ block: "nearest" }) } catch (e) {} }
+                    hum([8]); return
+                }
                 if (tb.getAttribute("data-scmsg") === "edit") {
                     window.scEditBox(tm.raw, function(nt) {
                         if (nt === null || !nt.trim() || nt.trim() === tm.raw) return;
@@ -2075,7 +2099,10 @@ function headerHTML(w,N,realHead,pvL){
                     var media = pend.filter(function(p) { return !p.up }).map(function(p) { var o = { kind: p.kind, url: p.url }; p.name && (o.name = p.name); p.size && (o.size = p.size); p.ext && (o.ext = p.ext); p.yt && (o.yt = p.yt); p.host && (o.host = p.host); return o });
                     if (!txt && !media.length) return;
                     $("scSay").value = "", pend = [], paintPend(); var tr3 = $("scTray"); tr3 && tr3.classList.remove("on");
-                    rpc("sc_say", { p_body: txt, p_media: media }).then(after(null, [12])).catch(function(e) { say("\u2717 " + (e && e.message || e)) });
+                    var rpl = SC._replyTo && SC._replyTo.id || null, args = { p_body: txt, p_media: media };
+                    if (rpl) args.p_reply = rpl;
+                    SC._replyTo = null; var rc0 = $("scRChip"); rc0 && (rc0.outerHTML = replyChipHTML());
+                    rpc("sc_say", args).then(after(null, [12])).catch(function(e) { say("\u2717 " + (e && e.message || e)) });
                     return
                 }
 
@@ -2200,3 +2227,13 @@ function headerHTML(w,N,realHead,pvL){
 try {
     window.SC && (window.SC._live = !0), typeof window.__scReady == "function" && window.__scReady()
 } catch {}
+
+/* #screply(dec13) — Reply on Table messages: the quote on a reply, the Reply/Edit/Delete row, the "replying to" chip */
+(function(){ if(document.getElementById("scReplyCss"))return; var st=document.createElement("style"); st.id="scReplyCss";
+  st.textContent="#scChamber .sc-rq{display:flex;flex-direction:column;gap:2px;width:100%;max-width:100%;box-sizing:border-box;margin:4px 0 6px;padding:6px 10px;border:0;border-left:3px solid #e7c879;border-radius:8px;background:rgba(231,200,121,.08);color:inherit;text-align:left;font:inherit;cursor:pointer}"+
+   "#scChamber .sc-rq b{font-size:12px;letter-spacing:.02em;color:#e7c879}#scChamber .sc-rq span{font-size:13px;opacity:.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"+
+   "#scChamber .sc-rchip{display:none}#scChamber .sc-rchip.on{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:8px 10px;border-radius:12px;border:1px solid rgba(231,200,121,.45);background:rgba(231,200,121,.08)}"+
+   "#scChamber .sc-rchip span{flex:1;min-width:0;font-size:13px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#scChamber .sc-rchip span b{display:block;font-size:12px;color:#e7c879;opacity:1}"+
+   "#scChamber .sc-rchip button{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid rgba(231,200,121,.45);background:transparent;color:#e7c879;cursor:pointer}"+
+   "#scChamber .sc-msg.sc-flash{animation:scFlash 1.6s ease}@keyframes scFlash{0%,40%{background:rgba(231,200,121,.18)}to{background:transparent}}";
+  document.head.appendChild(st); })();
