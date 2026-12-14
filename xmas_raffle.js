@@ -85,6 +85,21 @@
       "#xmasBanner .xb-mdraw{font:600 13px/1.1 Inter,sans-serif;color:#9FC4F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
       "#xmasBanner .xb-mini .xb-enter{flex:0 0 auto;align-self:center;max-width:96px;padding:8px 12px;font-size:17px;line-height:1;text-align:center;white-space:normal}",
       "#xmasBanner .xb-menter b{display:block;font-weight:400;font-size:21px;letter-spacing:.06em}#xmasBanner .xb-menter small{display:block;margin-top:2px;font-size:15px;letter-spacing:.04em}",
+      /* dec13: the countdown to the draw, in place of the date + ENTER button */
+      "#xmasBanner .xb-cdrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:2px}",
+      "#xmasBanner .xb-cdlbl{font:700 11px Inter,sans-serif;letter-spacing:.18em;color:#9FC4F0}",
+      "#xmasBanner .xb-cdsub{margin-top:3px;font:600 12px Inter,sans-serif;color:#CFE6FF;opacity:.85}",
+      "#xmasBanner .xb-cd{display:flex;gap:6px}",
+      "#xmasBanner .xb-cd span{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:6px 4px 5px;border-radius:12px;background:#F2C14E;color:#1A1206}",
+      "#xmasBanner .xb-cd b{font-family:'Bebas Neue','Barlow Condensed',sans-serif;font-weight:400;font-size:30px;line-height:.95;letter-spacing:.02em;font-variant-numeric:tabular-nums}",
+      "#xmasBanner .xb-cd i{font:700 8.5px Inter,sans-serif;font-style:normal;letter-spacing:.14em;opacity:.75}",
+      "#xmasBanner .xb-cd.now span{min-width:0;padding:10px 14px}#xmasBanner .xb-cd.now b{font-size:22px}",
+      "#xmasBanner .xb-mcd{flex:0 0 auto;align-self:center;display:flex;flex-direction:column;align-items:center;gap:3px}",
+      "#xmasBanner .xb-mcd .xb-cdlbl{font-size:8.5px;letter-spacing:.14em}",
+      "#xmasBanner .xb-mini .xb-cd{gap:3px}",
+      "#xmasBanner .xb-mini .xb-cd span{min-width:32px;padding:4px 2px 3px;border-radius:9px}",
+      "#xmasBanner .xb-mini .xb-cd b{font-size:21px}#xmasBanner .xb-mini .xb-cd i{font-size:7px;letter-spacing:.08em}",
+      "#xmasBanner .xb-mini .xb-cd.now b{font-size:17px}",
       "#xmasBanner .xb-in{animation:xbIn .35s ease both}@keyframes xbIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}",
       "#xmasBanner .xb-again{display:block;margin:8px 0 0 auto;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#CFE6FF;font:600 12px Inter,sans-serif;cursor:pointer}",
       ".xm-vid{position:relative;width:100%;background:#000}",
@@ -247,7 +262,41 @@
       }).observe(de, { attributes: true, attributeFilter: ["data-tab"] });
     } catch (e) {}
   })();
+  /* dec13: until the draw the banner counts down to it (same art; tap still opens the full flyer) */
+  function cdLeft() { return R && R.closes_at ? new Date(R.closes_at) - Date.now() : null; }
+  function cdOn() { var ph = phase(); return (ph === "open" || (ph === "closed" && R.status === "live")) && cdLeft() != null; }   /* closed but not yet drawn: DRAWING NOW */
+  function cdParts() {
+    var ms = cdLeft(); if (ms == null || ms <= 0) return null;
+    var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    var p2 = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d > 0 ? [[d, "DAYS"], [p2(h), "HRS"], [p2(m), "MIN"]] : [[p2(h), "HRS"], [p2(m), "MIN"], [p2(x), "SEC"]];
+  }
+  function cdHTML() {
+    var ps = cdParts();
+    if (!ps) return '<span class="xb-cd now" data-xcd="1"><span><b>DRAWING NOW</b></span></span>';
+    /* fixed markup (only the labels' set can change, once, when the days run out) so the banner isn't rebuilt every
+       tick; cdTick fills the digits right after each paint and every second */
+    return '<span class="xb-cd" data-xcd="1">' + ps.map(function (q, i) { return '<span><b data-xcdv="' + i + '">\u00A0</b><i data-xcdl="' + i + '">' + q[1] + '</i></span>'; }).join("") + '</span>';
+  }
+  function cdTick() {
+    var box = document.querySelectorAll("#xmasBanner [data-xcd]"); if (!box.length) return;
+    var ps = cdParts();
+    if (!ps) { var b = $("xmasBanner"); if (b && !box[0].classList.contains("now")) { b._html = null; paintBanner(false); } return; }
+    for (var k = 0; k < box.length; k++) for (var i = 0; i < ps.length; i++) {
+      var v = box[k].querySelector('[data-xcdv="' + i + '"]'), l = box[k].querySelector('[data-xcdl="' + i + '"]');
+      if (!v || !l) { var bb = $("xmasBanner"); if (bb) { bb._html = null; paintBanner(false); } return; }
+      if (v.textContent !== String(ps[i][0])) v.textContent = ps[i][0];
+      if (l.textContent !== ps[i][1]) { var b2 = $("xmasBanner"); if (b2) { b2._html = null; paintBanner(false); } return; }
+    }
+  }
+  setInterval(cdTick, 1000);
   function miniHTML() {
+    if (cdOn()) return '<button type="button" class="xb-card xb-mini" data-xm="open" aria-label="Open the Christmas Day on Ice raffle \u2014 countdown to the draw">' +
+      '<div class="xb-mart"><img src="' + ART + '" alt="' + ALT + '"></div>' +
+      '<div class="xb-mbody"><span class="xm-script">Christmas Day on Ice</span>' +
+      '<span class="xm-bebas xb-mhead">WIN A FAMILY 4-PACK</span>' +
+      '<span class="xb-mdraw">' + esc(laDraw(R.closes_at)) + '</span></div>' +
+      '<span class="xb-mcd"><span class="xb-cdlbl">' + (cdParts() ? "THE DRAW IN" : "THE DRAW") + '</span>' + cdHTML() + '</span></button>';
     return '<button type="button" class="xb-card xb-mini" data-xm="open" aria-label="Open the Christmas Day on Ice raffle">' +
       '<div class="xb-mart"><img src="' + ART + '" alt="' + ALT + '"></div>' +
       '<div class="xb-mbody"><span class="xm-script">Christmas Day on Ice</span>' +
@@ -258,6 +307,11 @@
   }
   function cardHTML() {
     if (COMPACT) return miniHTML();
+    if (cdOn()) return '<button type="button" class="xb-card" data-xm="open" aria-label="Open the Christmas Day on Ice raffle \u2014 countdown to the draw">' +
+      '<div class="xb-art"><img src="' + ART + '" alt="' + ALT + '">' + (CRED ? '<span class="xm-cred">' + CRED + '</span>' : '') + '</div>' +
+      '<div class="xb-body"><div class="xb-row"><span class="xm-script">Christmas Day on Ice</span><span class="xb-tag">RAFFLE</span></div>' +
+      '<div class="xm-bebas xb-head">WIN A FAMILY 4-PACK</div>' +
+      '<div class="xb-cdrow"><div><div class="xb-cdlbl">' + (cdParts() ? "THE DRAW IN" : "THE DRAW") + '</div><div class="xb-cdsub">' + esc(laDraw(R.closes_at)) + ' \u00B7 tap to see it all</div></div>' + cdHTML() + '</div></div></button>';
     return '<button type="button" class="xb-card" data-xm="open" aria-label="Open the Christmas Day on Ice raffle">' +
       '<div class="xb-art"><img src="' + ART + '" alt="' + ALT + '">' + (CRED ? '<span class="xm-cred">' + CRED + '</span>' : '') + '</div>' +
       '<div class="xb-body"><div class="xb-row"><span class="xm-script">Christmas Day on Ice</span><span class="xb-tag">RAFFLE</span></div>' +
@@ -287,6 +341,7 @@
     if (b._intro) return;
     var html = '<div class="xb-box">' + cardHTML() + '</div>';
     if (b._html !== html) { b.innerHTML = html; b._html = html; if (b._fold) { b._fold = false; var bx = b.firstChild; bx && bx.classList.add("xb-in"); } }
+    if (b.querySelector("[data-xcd]")) cdTick();
   }
   function onBannerClick(e) {
     var a = e.target.closest("[data-xm]"); if (!a) return;
