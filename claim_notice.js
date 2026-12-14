@@ -23,6 +23,8 @@
       ".rfl-win .cn-note,.rfl-fly-win .cn-note{margin:10px 0 0;text-align:center}" +
       /* combined: the deadline rides inside the WINNER strip as its second line */
       ".rfl-rail.cn-has{flex-wrap:wrap;row-gap:3px;border-color:rgba(242,193,78,.6)}" +
+      /* the top line wraps instead of cutting off the prize name */
+      ".rfl-rail.cn-has>span:not(.cn-in){white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}" +
       ".rfl-rail .cn-in{order:9;flex:0 0 100%;display:block;white-space:normal;font:600 11px/1.35 Inter,system-ui,sans-serif;letter-spacing:.01em;color:#FFE9B0;text-align:left}" +
       ".rfl-rail .cn-in b{color:#fff;font-weight:700;letter-spacing:.01em;font-size:11px}" +
       ".rfl-rail .cn-in.ok{color:#BFF2D3}.rfl-rail .cn-in.up{color:#FFD0C4}" +
@@ -102,7 +104,8 @@
       for (var i = 0; i < ms.length; i++) {
         var n = ms[i].target;
         if (n && n.closest && n.closest(".cn-note,.cn-in")) continue;   /* our own writes */
-        if (n && n.closest && n.closest("#rflHost,#rflHost2,#rflSheet,#rflFlyer")) { kick(); return; }
+        /* repaint right here, in the observer: it runs before the screen draws, so the strip never shows without our line (no flicker) */
+        if (n && n.closest && n.closest("#rflHost,#rflHost2,#rflSheet,#rflFlyer")) { try { paint(); } catch (e) {} kick(); return; }
         if (n === document.body) { kick(); return; }
       }
     }).observe(document.body, { childList: true, subtree: true });
