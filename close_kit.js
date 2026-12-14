@@ -97,7 +97,18 @@
       "#ckTip{position:fixed;z-index:2147483000;max-width:220px;padding:8px 11px;border-radius:12px;background:#1f8f5f;color:#fff;font:600 12.5px/1.3 Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;animation:ckIn .2s ease-out}";
     document.head.appendChild(s);
   }
+  /* #dec13(nodouble): a full-screen picture view (the photo lightbox, the gear gallery, the Chamber's photo viewer) has its
+     own ✕. Over one of those, this ✕ used to sit at the corner of the sheet underneath, floating over the picture,
+     and tapping it closed that hidden sheet instead of the picture. Stand down while one is open. */
+  function photoOpen() {
+    try { if (typeof window.lbIsOpen === "function" && window.lbIsOpen()) return true; } catch (e) {}
+    try { if (typeof window.gzIsOpen === "function" && window.gzIsOpen()) return true; } catch (e) {}
+    var lb = $("lbox"); if (lb && vis(lb)) return true;
+    var s = document.querySelector(".sc-lb"); if (s && vis(s)) return true;
+    return false;
+  }
   function place() {
+    if (photoOpen()) { cur = null; if (btn) btn.classList.remove("on"); return; }
     var L = top();
     if (!L || hasTopExit(L.box, L.el.getBoundingClientRect())) { cur = null; if (btn) btn.classList.remove("on"); return; }
     cur = L;
