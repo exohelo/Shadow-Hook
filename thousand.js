@@ -115,3 +115,4 @@
 (function(){ if (document.querySelector('script[src^="dk_fix.js"]')) return; var s=document.createElement('script'); s.src='dk_fix.js?v=dec14b'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="hb_fix.js"]')) return; var s=document.createElement('script'); s.src='hb_fix.js?v=dec14a'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="net_fix.js"]')) return; var s=document.createElement('script'); s.src='net_fix.js?v=dec14b'; s.defer=true; document.head.appendChild(s); })();
+(function(){ if (document.querySelector('script[src^="swipe_guard.js"]')) return; var s=document.createElement('script'); s.src='swipe_guard.js?v=dec14a'; s.defer=true; document.head.appendChild(s); })();
