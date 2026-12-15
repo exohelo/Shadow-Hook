@@ -28,7 +28,7 @@
       ".rfl-rail .cn-in{order:9;flex:0 0 100%;display:block;white-space:normal;font:600 11px/1.35 Inter,system-ui,sans-serif;letter-spacing:.01em;color:#FFE9B0;text-align:left}" +
       ".rfl-rail .cn-in b{color:#fff;font-weight:700;letter-spacing:.01em;font-size:11px}" +
       ".rfl-rail .cn-in.ok{color:#BFF2D3}.rfl-rail .cn-in.up{color:#FFD0C4}" +
-      ".cn-why{display:block;margin-top:2px;font-weight:500;opacity:.85}" +
+      ".cn-why,.rfl-rail .cn-in .cn-why{display:block!important;margin-top:3px;font-weight:500;opacity:.85;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important;max-height:none!important;-webkit-line-clamp:unset!important;line-clamp:unset!important}" + ".rfl-rail .cn-in{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-height:none!important;-webkit-line-clamp:unset!important}" +
       "html.daylight .rfl-rail .cn-in{color:#5a3d00}html.daylight .rfl-rail .cn-in b{color:#1a1206}" +
       "html.daylight .cn-note{color:#5a3d00;background:rgba(242,193,78,.2)}html.daylight .cn-note b{color:#1a1206}" +
       "html.daylight .cn-note.ok{color:#0d4d2a}html.daylight .cn-note.up{color:#6b1a08}";
@@ -48,7 +48,7 @@
     var due = new Date(w.due);
     if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner is being drawn." };
     var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    return { k: "", t: "⏳ " + h + " has until <b>" + E(when) + "</b> to claim the prize. If not, a new winner is drawn." + " <span class=\"cn-why\">New rule: 48 hours to claim, since the show is Dec 25 and winners need time to plan. Can\u2019t make it? It passes to the next ticket.</span>" };
+    return { k: "", t: "⏳ " + h + " has until <b>" + E(when) + "</b> to claim the prize. If not, a new winner is drawn." + " <span class=\"cn-why\">New rule: 48 hours to claim. The show is Dec 25, so winners need time to plan. Can\u2019t go? It passes to the next ticket.</span>" };
   }
 
   function shortMsg(w) {
@@ -56,7 +56,7 @@
     var due = new Date(w.due);
     if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner is being drawn." };
     var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    return { k: "", t: "⏳ Has until <b>" + E(when) + "</b> to claim, or a new winner is drawn." + " <span class=\"cn-why\">New rule: 48 hours to claim, since the show is Dec 25 and winners need time to plan. Can\u2019t make it? It passes to the next ticket.</span>" };
+    return { k: "", t: "⏳ Has until <b>" + E(when) + "</b> to claim, or a new winner is drawn." + " <span class=\"cn-why\">New rule: 48 hours to claim. The show is Dec 25, so winners need time to plan. Can\u2019t go? It passes to the next ticket.</span>" };
   }
   function putIn(rail, w) {
     var m = shortMsg(w), key = w.raffle_id + "|" + m.k + "|" + m.t;
