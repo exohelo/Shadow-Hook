@@ -223,6 +223,8 @@
     if (typeof f !== "function") return false;
     if (f.__xd) return true;
     var g = function (r, mine, winOnly) {
+      /* #dec15: the app replays the winner (winOnly) on every open for 5 days; the draw now shows once per phone, then stops */
+      if (winOnly) return;
       try { if (r && String(r.design || "") === "xmas-ice") return reveal(r, mine, winOnly, false); } catch (e) {}
       return f.apply(this, arguments);
     };
