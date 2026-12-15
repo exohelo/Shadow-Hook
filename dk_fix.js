@@ -6,6 +6,12 @@
       synced list (shadowhook_dkgone_<card>, last 2,000), merges leave those jobs out, and any device that still holds
       one drops it. Logging the same job again later takes it back off the list, so a re-scan is never swallowed.
 
+   3) The newest edit wins.
+      When two devices hold different versions of the same job, the merge used to keep the merging device's own copy
+      (or the one with more fields filled in), so a phone with an older copy undid edits made elsewhere (Dec 14:
+      EXO's Thanksgiving fix was reverted by his phone 30 min later). Every job now carries "ed" (when it was last
+      edited); merges keep the version with the newest "ed". Jobs without one count as oldest.
+
    2) Hoot owl pay follows the work day.
       A hoot owl (3 AM) is the third shift of the day before, the way PMA pays it: a Monday 3 AM hoot is Sunday's
       third shift (weekend ×1.8), a Saturday 3 AM hoot is Friday's (weekday ×1.6). Checked against EXO's 2026 checks:
@@ -23,7 +29,11 @@
     try { localStorage.setItem(k, JSON.stringify(o)); } catch (e) {}
   }
   function uidOf(j) { try { return typeof dkStamp === "function" ? dkStamp(j) : (j && j._uid); } catch (e) { return j && j._uid; } }
-  function snap() { var s = {}; try { (typeof DOCKETS !== "undefined" ? DOCKETS : []).forEach(function (j) { var u = uidOf(j); u && (s[u] = 1); }); } catch (e) {} return s; }
+  function sig(j) {
+    var o = {}; Object.keys(j || {}).sort().forEach(function (k) { if (k !== "ed" && k !== "photo" && k !== "_id") o[k] = j[k]; });
+    try { return JSON.stringify(o); } catch (e) { return ""; }
+  }
+  function snap() { var s = {}; try { (typeof DOCKETS !== "undefined" ? DOCKETS : []).forEach(function (j) { var u = uidOf(j); u && (s[u] = sig(j)); }); } catch (e) {} return s; }
 
   var last = null;
   function install() {
@@ -33,7 +43,14 @@
     /* merges leave out deleted jobs */
     var origMerge = mergeDockets;
     window.mergeDockets = function (a, b) {
-      var out = origMerge(a, b), gone = readGone();
+      /* newest edit wins: hand the original merge the same (newest) copy from both sides */
+      var best = {};
+      (a || []).concat(b || []).forEach(function (j) {
+        if (!j || !j.date) return; var u = uidOf(j), cur = best[u];
+        if (!cur || (+j.ed || 0) > (+cur.ed || 0)) best[u] = j;
+      });
+      function pick(list) { return (list || []).map(function (j) { var u = j && j.date ? uidOf(j) : null; return u && best[u] ? best[u] : j; }); }
+      var out = origMerge(pick(a), pick(b)), gone = readGone();
       return Object.keys(gone).length ? out.filter(function (j) { return !gone[uidOf(j)]; }) : out;
     };
 
@@ -41,6 +58,9 @@
     var origSave = saveDK;
     window.saveDK = function () {
       try {
+        /* stamp jobs that are new or changed since the last save */
+        var t = Date.now();
+        DOCKETS.forEach(function (j) { var uu = uidOf(j); if (!uu) return; if (last && last[uu] !== sig(j)) j.ed = t; });
         var now = snap(), gone = readGone(), changed = false, u;
         if (last) {
           for (u in last) if (!now[u] && !gone[u]) { gone[u] = Date.now(); changed = true; }
