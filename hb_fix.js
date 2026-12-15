@@ -31,7 +31,11 @@
     var t = $("hbThru"); if (!t) return fn();
     var typed = t.value;
     if (/^\d{4}-\d{2}-\d{2}$/.test(typed)) t.value = shift(typed, -7);
-    try { return fn(); } finally { t.value = typed; }
+    try { return fn(); } finally { t.value = typed; reword(); }
+  }
+  function reword() {
+    var pv = $("hbPreview");
+    if (pv && /Paid through/.test(pv.innerHTML)) pv.innerHTML = pv.innerHTML.replace(/Paid through/g, "Pay period end");
   }
 
   function relabel() {
