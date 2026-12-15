@@ -84,7 +84,7 @@
     var scr = document.getElementById("scr-mayday"); if (!scr) return;
     if (!scr.querySelector(".md-hero")) {
       var h = document.createElement("div"); h.className = "md-hero"; h.setAttribute("aria-hidden", "true");
-      h.innerHTML = "<b>MAYDAY</b><i>EMERGENCY? GET ON THE RADIO FIRST · THEN CALL SECURITY</i>";
+      h.innerHTML = "<b>MAYDAY</b><i>EMERGENCY? GET ON THE RADIO · CALL THE BOSS</i>";
       scr.insertBefore(h, scr.firstChild);
     }
     var emg = document.getElementById("emgCard"), lead = emg && emg.querySelector(".emg-lead");
