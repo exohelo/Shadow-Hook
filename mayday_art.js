@@ -91,6 +91,10 @@
     if (lead && ART.radio && !emg.querySelector(".md-top")) {
       var t = document.createElement("div"); t.className = "md-top"; lead.parentNode.insertBefore(t, lead); t.appendChild(img("radio")); t.appendChild(lead);
     }
+    /* #dec14: the boss comes first, security is the backup line */
+    var fall = emg && emg.querySelector(".emg-fall");
+    if (fall && !fall.getAttribute("data-boss")) { fall.setAttribute("data-boss", "1");
+      fall.innerHTML = "No radio? <b>Get word to your boss right away.</b> Then call the terminal's security line below \u2014 they control the gates and walk the medics to you. Help can't find you behind the fence without them."; }
     var al = document.getElementById("alertsList"); head(al && al.closest(".card"), "storm");
     var ba = scr.querySelector('a[href="tel:3103451448"]'), bac = ba && ba.closest(".card");
     if (bac) { bac.classList.add("md-ba"); var bb = bac.querySelector(".card-b"); if (bb && ART.arm && !bb.querySelector(".md-arm")) bb.insertBefore(img("arm", "md-arm"), bb.firstChild); }
