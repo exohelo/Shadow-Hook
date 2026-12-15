@@ -2,7 +2,7 @@
    (raffle sheet and flyer) so everyone sees the 7-day claim rule:
      waiting  → "⏳ BARNACLE_DRAKE_71 has until Sun, Dec 20, 8:00 PM to claim the prize. If not, a new winner is drawn."
      claimed  → "✅ Prize claimed by BARNACLE_DRAKE_71."
-     time up  → "⌛ Claim time ran out. A new winner will be drawn."
+     time up  → "⌛ Claim time ran out. A new winner is being drawn."
    Data: raffle_claim_public() returns only claimed yes/no and the deadline, nothing from the winner's form.
    Loaded from thousand.js. */
 (function () {
@@ -28,6 +28,7 @@
       ".rfl-rail .cn-in{order:9;flex:0 0 100%;display:block;white-space:normal;font:600 11px/1.35 Inter,system-ui,sans-serif;letter-spacing:.01em;color:#FFE9B0;text-align:left}" +
       ".rfl-rail .cn-in b{color:#fff;font-weight:700;letter-spacing:.01em;font-size:11px}" +
       ".rfl-rail .cn-in.ok{color:#BFF2D3}.rfl-rail .cn-in.up{color:#FFD0C4}" +
+      ".cn-why{display:block;margin-top:2px;font-weight:500;opacity:.85}" +
       "html.daylight .rfl-rail .cn-in{color:#5a3d00}html.daylight .rfl-rail .cn-in b{color:#1a1206}" +
       "html.daylight .cn-note{color:#5a3d00;background:rgba(242,193,78,.2)}html.daylight .cn-note b{color:#1a1206}" +
       "html.daylight .cn-note.ok{color:#0d4d2a}html.daylight .cn-note.up{color:#6b1a08}";
@@ -45,17 +46,17 @@
     var h = "<b>" + E(w.winner_handle) + "</b>";
     if (w.claimed) return { k: "ok", t: "✅ Prize claimed by " + h + "." };
     var due = new Date(w.due);
-    if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner will be drawn." };
+    if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner is being drawn." };
     var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    return { k: "", t: "⏳ " + h + " has until <b>" + E(when) + "</b> to claim the prize. If not, a new winner is drawn." };
+    return { k: "", t: "⏳ " + h + " has until <b>" + E(when) + "</b> to claim the prize. If not, a new winner is drawn." + " <span class=\"cn-why\">New rule: 48 hours to claim, since the show is Dec 25 and winners need time to plan. Can\u2019t make it? It passes to the next ticket.</span>" };
   }
 
   function shortMsg(w) {
     if (w.claimed) return { k: "ok", t: "✅ Prize claimed." };
     var due = new Date(w.due);
-    if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner will be drawn." };
+    if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner is being drawn." };
     var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    return { k: "", t: "⏳ Has until <b>" + E(when) + "</b> to claim, or a new winner is drawn." };
+    return { k: "", t: "⏳ Has until <b>" + E(when) + "</b> to claim, or a new winner is drawn." + " <span class=\"cn-why\">New rule: 48 hours to claim, since the show is Dec 25 and winners need time to plan. Can\u2019t make it? It passes to the next ticket.</span>" };
   }
   function putIn(rail, w) {
     var m = shortMsg(w), key = w.raffle_id + "|" + m.k + "|" + m.t;

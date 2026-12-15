@@ -40,6 +40,7 @@
       "#pzSheet .pz-err{min-height:18px;margin:10px 0 0;color:#ff8a8a;font:600 13px Inter,sans-serif}",
       "#pzSheet .pz-go{width:100%;margin-top:8px;padding:15px;border:0;border-radius:14px;background:linear-gradient(180deg,#F7D271,#E0A92E);color:#241503;font:900 15px Inter,sans-serif;letter-spacing:.06em;cursor:pointer}",
       "#pzSheet .pz-go[disabled]{opacity:.6}",
+      "#pzSheet .pz-no{display:block;width:100%;margin-top:2px;padding:10px;border:1px solid rgba(255,120,120,.35);border-radius:12px;background:none;color:#ffb3b3;font:600 13px Inter,sans-serif;cursor:pointer}#pzSheet .pz-no.armed{background:#5a1a1a;color:#fff;border-color:#ff7a7a}" +
       "#pzSheet .pz-x{width:100%;margin-top:6px;padding:11px;border:0;background:none;color:#8ea3c4;font:600 13.5px Inter,sans-serif;cursor:pointer}",
       ".pz-due{margin:10px 0 4px;padding:9px 11px;border-radius:12px;background:rgba(242,193,78,.13);border:1px solid rgba(242,193,78,.5);color:#FFE9B0;font:600 13px/1.4 Inter,sans-serif}.pz-due b{color:#fff}#pzSheet .pz-done{padding:14px;border-radius:14px;background:rgba(59,212,122,.1);border:1px solid rgba(59,212,122,.4);margin:6px 0 10px}",
       "#pzSheet .pz-done b{color:#fff}",
@@ -61,12 +62,12 @@
     return "<ol><li>Fill this out so I can get your prize to you.</li><li>I'll reach out if I need anything else.</li></ol>";
   }
 
-  /* #dec13(claim7d): the official rules give the winner 7 days from the draw to send this form, or a new ticket is drawn */
+  /* #dec15(claim48h): the winner has 48 hours from the draw to send this form, or a new ticket is drawn (the show is Dec 25 and people need time to plan) */
   function dueLine(w) {
     if (!w || !w.drawn_at) return "";
-    var due = new Date(new Date(w.drawn_at).getTime() + 7 * 864e5), ms = due - Date.now();
+    var due = new Date(new Date(w.drawn_at).getTime() + 48 * 36e5), ms = due - Date.now();
     var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    var left = ms <= 0 ? "time is up" : ms < 864e5 ? Math.max(1, Math.ceil(ms / 36e5)) + " hours left" : Math.ceil(ms / 864e5) + " days left";
+    var left = ms <= 0 ? "time is up" : ms < 36e5 ? Math.max(1, Math.ceil(ms / 6e4)) + " minutes left" : Math.ceil(ms / 36e5) + " hours left";
     return '<div class="pz-due">⏳ Send this by <b>' + E(when) + '</b> (' + left + '). If no form is in by then, a new winner is drawn.</div>';
   }
   function sheet(w, edit) {
@@ -88,7 +89,8 @@
         '<label for="pzNo">Anything I should know? <i>(optional)</i></label><textarea id="pzNo" maxlength="500"></textarea>' +
         '<div class="pz-err" id="pzErr"></div>' +
         '<button type="submit" class="pz-go" id="pzGo">SEND MY PRIZE FORM</button></form>' +
-        '<button type="button" class="pz-x" data-pz="x">LATER</button></div>';
+        '<button type="button" class="pz-x" data-pz="x">LATER</button>' +
+        (true ? '<button type="button" class="pz-no" data-pz="no">I can\u2019t make it \u2014 pass it on</button>' : "") + '</div>';
     }
     document.body.appendChild(d);
     requestAnimationFrame(function () { d.classList.add("on"); });
@@ -98,8 +100,25 @@
       var b = e.target.closest && e.target.closest("[data-pz]"); if (!b) return;
       var k = b.getAttribute("data-pz");
       if (k === "x") close(); else if (k === "edit") sheet(w, true);
+      else if (k === "no") decline(b);
     });
     d.addEventListener("input", function () { d.__typed = 1; });
+    /* #dec15: can't make it → the prize goes to the next ticket right away (two taps, so it can't happen by accident) */
+    async function decline(b) {
+      if (busy) return;
+      if (!b.__armed) { b.__armed = 1; b.classList.add("armed"); b.textContent = "Tap again to give up the prize \u2014 this can\u2019t be undone"; setTimeout(function () { if (b.isConnected && !busy) { b.__armed = 0; b.classList.remove("armed"); b.textContent = "I can\u2019t make it \u2014 pass it on"; } }, 6000); return; }
+      if (w.raffle_id === "preview") { b.textContent = "Preview only \u2014 nothing was sent."; return; }
+      busy = true; b.disabled = true; b.textContent = "PASSING IT ON\u2026";
+      try {
+        var r = await window.SB.rpc("raffle_decline", { p_raffle: w.raffle_id });
+        if (r.error) throw r.error;
+        busy = false; WINS = WINS.filter(function (x) { return x.raffle_id !== w.raffle_id; }); close(); pill();
+        say("Thanks for letting us know. A new winner is being drawn.");
+      } catch (x) {
+        busy = false; b.disabled = false; b.__armed = 0; b.classList.remove("armed"); b.textContent = "I can\u2019t make it \u2014 pass it on";
+        var er = $("pzErr"); er && (er.textContent = String((x && (x.message || x.details)) || x || "Something went wrong \u2014 try again.").replace(/^raffle:\s*/i, ""));
+      }
+    }
     var f = $("pzForm");
     f && f.addEventListener("submit", async function (e) {
       e.preventDefault(); if (busy) return;
