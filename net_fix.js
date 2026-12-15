@@ -137,18 +137,15 @@
     });
   }
   function paintLedger() {
-    var lbl = [].slice.call(document.querySelectorAll("*")).filter(function (e) { return e.children.length === 0 && e.textContent.trim() === "Net YTD"; })[0];
-    if (!lbl) return;
-    var box = lbl.parentNode, val = null;
-    for (var c = box.firstElementChild; c; c = c.nextElementSibling) if (c !== lbl && /\$/.test(c.textContent)) { val = c; break; }
-    var gl = [].slice.call(document.querySelectorAll("*")).filter(function (e) { return e.children.length === 0 && e.textContent.trim() === "Gross YTD"; })[0];
-    var gval = null; if (gl) for (var c2 = gl.parentNode.firstElementChild; c2; c2 = c2.nextElementSibling) if (c2 !== gl && /\$/.test(c2.textContent)) { gval = c2; break; }
+    var val = document.getElementById("yNet"), gval = document.getElementById("yGross");
     if (!val || !gval) return;
     var g = num(gval.textContent); if (!(g > 0)) return;
     var yn = yearNet(new Date().getFullYear()), key = g.toFixed(2) + "|" + profLabel(prof());
-    if (val.getAttribute("data-nf") === key) return;
+    var want = money(g * (yn.ratio || 0.66));
+    /* the app writes #yNet straight into the same box on every redraw, so check the number on screen, not just our mark */
+    if (val.getAttribute("data-nf") === key && val.textContent === want) return;
     val.setAttribute("data-nf", key);
-    val.textContent = money(g * (yn.ratio || 0.66));
+    if (val.textContent !== want) val.textContent = want;
   }
   function paint() { if (busy) return; busy = true; try { paintWeeks(); paintLedger(); } catch (e) {} busy = false; }
 
