@@ -10,6 +10,7 @@
   var READS = {};          /* peer uid → when that peer last read my messages */
   var lastMark = {};       /* peer uid → newest message of theirs I've marked read */
   var subbed = false;
+  var LAUNCH = "2026-12-15T17:00:00";
 
   function sb() { return window.SB; }
   function me() { return window.__shkUid; }
@@ -87,6 +88,8 @@
     var bubble = f.querySelector('.dm-b[data-dmid="' + (window.CSS && CSS.escape ? CSS.escape(String(last.id)) : String(last.id)) + '"]');
     if (!bubble) { old && old.remove(); return; }
     var ra = READS[peer], seen = !!(ra && String(ra) >= String(last.at));
+    /* read tracking started Dec 15, 2026 at 9 AM: for anything sent before that we can't know, so say nothing until they open it */
+    if (!seen && String(last.at) < LAUNCH) { old && old.remove(); return; }
     var txt = seen ? "Seen " + fmt(ra) : "Sent";
     if (old && old.previousElementSibling === bubble && old.textContent === txt) return;
     old && old.remove();
