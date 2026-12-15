@@ -48,7 +48,7 @@
     var due = new Date(w.due);
     if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner is being drawn." };
     var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    return { k: "", t: "⏳ " + h + " has until <b>" + E(when) + "</b> to claim the prize. If not, a new winner is drawn." + " <span class=\"cn-why\">New rule: 2 days to claim, ending at 6 PM. The show is Dec 25, so winners need time to plan. Can\u2019t go? It passes to the next ticket.</span>" };
+    return { k: "", t: "⏳ " + h + " has until <b>" + E(when) + "</b> to claim the prize. If not, a new winner is drawn." + " <span class=\"cn-why\">New rule: 2 days to claim, ending at 5 PM. The show is Dec 25, so winners need time to plan. Can\u2019t go? It passes to the next ticket.</span>" };
   }
 
   function shortMsg(w) {
@@ -56,7 +56,7 @@
     var due = new Date(w.due);
     if (due <= Date.now()) return { k: "up", t: "⌛ Claim time ran out. A new winner is being drawn." };
     var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    return { k: "", t: "⏳ Has until <b>" + E(when) + "</b> to claim, or a new winner is drawn." + " <span class=\"cn-why\">New rule: 2 days to claim, ending at 6 PM. The show is Dec 25, so winners need time to plan. Can\u2019t go? It passes to the next ticket.</span>" };
+    return { k: "", t: "⏳ Has until <b>" + E(when) + "</b> to claim, or a new winner is drawn." + " <span class=\"cn-why\">New rule: 2 days to claim, ending at 5 PM. The show is Dec 25, so winners need time to plan. Can\u2019t go? It passes to the next ticket.</span>" };
   }
   function putIn(rail, w) {
     var m = shortMsg(w), key = w.raffle_id + "|" + m.k + "|" + m.t;

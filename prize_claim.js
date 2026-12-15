@@ -62,10 +62,10 @@
     return "<ol><li>Fill this out so I can get your prize to you.</li><li>I'll reach out if I need anything else.</li></ol>";
   }
 
-  /* #dec15(claim6pm): the winner has until 6 PM Pacific two days after the draw to send this form, or a new ticket is drawn (the show is Dec 25 and people need time to plan) */
+  /* #dec15(claim6pm): the winner has until 5 PM Pacific two days after the draw to send this form, or a new ticket is drawn (the show is Dec 25 and people need time to plan) */
   function dueLine(w) {
     if (!w || !w.drawn_at) return "";
-    var due = w.due ? new Date(w.due) : (function (d) { d.setDate(d.getDate() + 2); d.setHours(18, 0, 0, 0); return d; })(new Date(w.drawn_at)), ms = due - Date.now();
+    var due = w.due ? new Date(w.due) : (function (d) { d.setDate(d.getDate() + 2); d.setHours(17, 0, 0, 0); return d; })(new Date(w.drawn_at)), ms = due - Date.now();
     var when = due.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     var left = ms <= 0 ? "time is up" : ms < 36e5 ? Math.max(1, Math.ceil(ms / 6e4)) + " minutes left" : Math.ceil(ms / 36e5) + " hours left";
     return '<div class="pz-due">⏳ Send this by <b>' + E(when) + '</b> (' + left + '). If no form is in by then, a new winner is drawn.</div>';
