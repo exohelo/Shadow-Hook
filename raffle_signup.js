@@ -61,6 +61,8 @@
     /* the second-raffle strip for this same raffle */
     document.querySelectorAll('#rflHost2 [data-id="' + E(S.raffle_id) + '"]').forEach(function (el) { el.style.display = "none"; });
     var n = +S.count || 0;
+    var closes = "";
+    try { if (S.closes) closes = new Date(S.closes).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) {}
     var cnt = n === 1 ? "1 member in" : n + " members in";
     var body;
     if (S.blocked) {
@@ -75,7 +77,7 @@
     var html = '<div class="su-card" role="region" aria-label="Disney On Ice tickets sign-up">' +
       '<div class="su-top">🎟 DISNEY ON ICE · FAMILY 4-PACK<span>' + E(cnt) + '</span></div>' +
       '<div class="su-head">WANT 4 FREE TICKETS FOR CHRISTMAS DAY?</div>' +
-      '<div class="su-sub">Disney On Ice, <b>Fri Dec 25 at 11 AM</b>, Toyota Arena, Ontario. Only tap if you can really go. The winner comes from this list.</div>' +
+      '<div class="su-sub">Disney On Ice, <b>Fri Dec 25 at 11 AM</b>, Toyota Arena, Ontario. Only tap if you can really go. The winner is drawn from this list' + (closes ? ' on <b>' + E(closes) + '</b>' : '') + '.</div>' +
       body + '<div class="su-err" id="suErr"></div></div>';
     if (h._html !== html) { h.innerHTML = html; h._html = html; }
   }
