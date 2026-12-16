@@ -1,6 +1,6 @@
 /* raffle_signup.js — #dec15 "I want the tickets and I can go".
-   EXO stopped the random redraws for the Disney On Ice 4-pack: too many winners couldn't make it.
-   Instead, members tap a button to say they want the tickets AND can make the show; EXO picks from that list.
+   The random redraws were stopped for the Disney On Ice 4-pack: too many winners couldn't make it.
+   Instead, members tap a button to say they want the tickets AND can make the show; the winner comes from that list.
    Server: raffle_signup_state() / raffle_signup(raffle, on). Members who moved on to the union can't sign up.
    While a sign-up is open, the raffle banners/strip for that raffle are hidden and this button takes their place.
    Hidden in the iOS app, like the raffle. */
@@ -66,7 +66,7 @@
     if (S.blocked) {
       body = '<div class="su-note">This one is for members who haven’t moved on to the union yet. Congratulations on the move.</div>';
     } else if (S.mine) {
-      body = '<div class="su-in">✅ You’re on the list. EXO will pick from the list and message the person who gets the tickets.' +
+      body = '<div class="su-in">✅ You’re on the list. If the tickets go to you, you’ll get a message.' +
         '<button type="button" class="su-off" data-su="off">Take me off</button></div>';
     } else {
       body = '<button type="button" class="su-btn' + (armed ? " armed" : "") + '" data-su="on"' + (busy ? " disabled" : "") + '>' +
@@ -75,7 +75,7 @@
     var html = '<div class="su-card" role="region" aria-label="Disney On Ice tickets sign-up">' +
       '<div class="su-top">🎟 DISNEY ON ICE · FAMILY 4-PACK<span>' + E(cnt) + '</span></div>' +
       '<div class="su-head">WANT 4 FREE TICKETS FOR CHRISTMAS DAY?</div>' +
-      '<div class="su-sub">Disney On Ice, <b>Fri Dec 25 at 11 AM</b>, Toyota Arena, Ontario. Only tap if you can really go. EXO picks the family from this list.</div>' +
+      '<div class="su-sub">Disney On Ice, <b>Fri Dec 25 at 11 AM</b>, Toyota Arena, Ontario. Only tap if you can really go. The winner comes from this list.</div>' +
       body + '<div class="su-err" id="suErr"></div></div>';
     if (h._html !== html) { h.innerHTML = html; h._html = html; }
   }
