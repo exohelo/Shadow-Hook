@@ -119,3 +119,4 @@
 (function(){ if (document.querySelector('script[src^="gst_fix.js"]')) return; var s=document.createElement('script'); s.src='gst_fix.js?v=dec15a'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="dm_seen.js"]')) return; var s=document.createElement('script'); s.src='dm_seen.js?v=dec15b'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="raffle_signup.js"]')) return; var s=document.createElement('script'); s.src='raffle_signup.js?v=dec15d'; s.defer=true; document.head.appendChild(s); })();
+(function(){ if (document.querySelector('script[src^="share_post.js"]')) return; var s=document.createElement('script'); s.src='share_post.js?v=dec16a'; s.defer=true; document.head.appendChild(s); })();
