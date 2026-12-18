@@ -111,7 +111,7 @@
 (function(){ if (document.querySelector('script[src^="dk_camfix.js"]')) return; var s=document.createElement('script'); s.src='dk_camfix.js?v=dec12a'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="prize_claim.js"]')) return; var s=document.createElement('script'); s.src='prize_claim.js?v=dec15c'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="km_fit.js"]')) return; var s=document.createElement('script'); s.src='km_fit.js?v=dec13a'; s.defer=true; document.head.appendChild(s); })();
-(function(){ if (document.querySelector('script[src^="claim_notice.js"]')) return; var s=document.createElement('script'); s.src='claim_notice.js?v=dec15e'; s.defer=true; document.head.appendChild(s); })();
+(function(){ if (document.querySelector('script[src^="claim_notice.js"]')) return; var s=document.createElement('script'); s.src='claim_notice.js?v=dec17a'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="dk_fix.js"]')) return; var s=document.createElement('script'); s.src='dk_fix.js?v=dec14b'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="hb_fix.js"]')) return; var s=document.createElement('script'); s.src='hb_fix.js?v=dec14a'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="net_fix.js"]')) return; var s=document.createElement('script'); s.src='net_fix.js?v=dec14b'; s.defer=true; document.head.appendChild(s); })();

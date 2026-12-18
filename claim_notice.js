@@ -111,6 +111,9 @@
       }
     }).observe(document.body, { childList: true, subtree: true });
     setInterval(function () { if (!document.hidden) { AT = 0; load(); } }, 120000);
+    /* #dec17: phones pause timers in the background; check again the moment the app comes back */
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { AT = 0; load(); } });
+    window.addEventListener("focus", function () { AT = 0; load(); });
     setInterval(function () { if (!document.hidden) paint(); }, 30000);   /* "time up" flips on its own */
     var tries = 0, iv = setInterval(function () { if (window.SB || ++tries > 40) { clearInterval(iv); load(); } }, 500);
   }

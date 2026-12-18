@@ -1029,7 +1029,7 @@
   } catch (e) {}
   if (!on) return;
   var BGS = {
-    pine: ["🌲 PINE", "https://cdn.midjourney.com/adcf3378-bfa0-49a5-8eb7-9c28d6368511/0_0.png"],
+    pine: ["🌲 PINE", "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/bg.webp"],
     harbor: ["⚓ HARBOR", "https://cdn.midjourney.com/86a516bb-ceaf-4985-af1c-503746beb184/0_1.png"]
   };
   var pick = "pine"; try { pick = sessionStorage.getItem("shk_xmas_bg") || "pine"; } catch (e) {}
@@ -1037,18 +1037,18 @@
   window.SHK_XMAS_TEST = true;
   window.SHK_XMAS_BG = BGS[pick][1];
   window.SHK_XMAS_ART = {
-    lights: "https://cdn.midjourney.com/b7263e73-4eba-4a20-8615-a7b0075e6658/0_1.png", w: 2688, h: 448,
+    lights: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/lights.webp", w: 2688, h: 448,
     spots: [0.052, 0.181, 0.317, 0.444, 0.572, 0.694, 0.816, 0.953],
       bulbs: [[0.0513, 0.4286, 0.0164, 0.1607], [0.1845, 0.5402, 0.0126, 0.1384], [0.3185, 0.625, 0.0156, 0.1696], [0.4449, 0.6473, 0.0134, 0.1652], [0.5722, 0.6429, 0.0149, 0.1696], [0.6935, 0.6116, 0.0126, 0.1652], [0.8177, 0.558, 0.0149, 0.1607], [0.9524, 0.4286, 0.0164, 0.1607]],
-    header: "https://cdn.midjourney.com/bf779394-f627-46f1-9c4f-f62742636075/0_0.png",
-    crest: "https://cdn.midjourney.com/7f840443-6fea-49b9-b0c5-e3aa551a7a42/0_3_640_N.webp",
-    city: "https://cdn.midjourney.com/0079f088-a269-46f3-a21d-5d206184c462/0_1.png", snownav: true,
-    santa: "https://cdn.midjourney.com/620109df-f216-4b06-9e42-5c926fe976ae/0_0.png",
+    header: null /* #dec17: the Midjourney header art is gone (403); the drawn harbor shows instead */,
+    crest: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/crest.webp",
+    city: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/city.webp", snownav: true,
+    santa: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/santa.webp",
     hills: null,
-    ornament: "https://cdn.midjourney.com/f061b0d9-b215-4b06-ba62-ee5bfc0c2b16/0_0.png",
-    tree: "https://cdn.midjourney.com/20b82ce3-dfd8-4fc0-80c3-258329d6dccc/0_1.png",
-    garland: "https://cdn.midjourney.com/37d5ab41-9c3d-4eb4-ac25-d09b774b6c85/0_0.png",
-    camframe: "https://cdn.midjourney.com/4b3b3e64-1840-43ae-97df-d591b21ce1cd/0_1.png"
+    ornament: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/ornament.webp",
+    tree: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/tree.webp",
+    garland: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/garland.webp",
+    camframe: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/camframe.webp"
   };
   window.seasonNow = function () { return "xmas"; };
   window.greetMaybe = function () {};
@@ -1085,20 +1085,20 @@
   var H = document.documentElement;
   function load() {
     if (document.getElementById("xmThemeJS")) return;
-    window.SHK_XMAS_BG = window.SHK_XMAS_BG || "https://cdn.midjourney.com/adcf3378-bfa0-49a5-8eb7-9c28d6368511/0_0.png";
+    window.SHK_XMAS_BG = window.SHK_XMAS_BG || "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/bg.webp";
     window.SHK_XMAS_ART = window.SHK_XMAS_ART || {
-      lights: "https://cdn.midjourney.com/b7263e73-4eba-4a20-8615-a7b0075e6658/0_1.png", w: 2688, h: 448,
+      lights: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/lights.webp", w: 2688, h: 448,
       spots: [0.052, 0.181, 0.317, 0.444, 0.572, 0.694, 0.816, 0.953],
       bulbs: [[0.0513, 0.4286, 0.0164, 0.1607], [0.1845, 0.5402, 0.0126, 0.1384], [0.3185, 0.625, 0.0156, 0.1696], [0.4449, 0.6473, 0.0134, 0.1652], [0.5722, 0.6429, 0.0149, 0.1696], [0.6935, 0.6116, 0.0126, 0.1652], [0.8177, 0.558, 0.0149, 0.1607], [0.9524, 0.4286, 0.0164, 0.1607]],
-      header: "https://cdn.midjourney.com/bf779394-f627-46f1-9c4f-f62742636075/0_0.png",
-      crest: "https://cdn.midjourney.com/7f840443-6fea-49b9-b0c5-e3aa551a7a42/0_3_640_N.webp",
-      city: "https://cdn.midjourney.com/0079f088-a269-46f3-a21d-5d206184c462/0_1.png", snownav: true,
-      santa: "https://cdn.midjourney.com/620109df-f216-4b06-9e42-5c926fe976ae/0_0.png",
+      header: null /* #dec17: the Midjourney header art is gone (403); the drawn harbor shows instead */,
+      crest: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/crest.webp",
+      city: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/city.webp", snownav: true,
+      santa: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/santa.webp",
       hills: null,
-      ornament: "https://cdn.midjourney.com/f061b0d9-b215-4b06-ba62-ee5bfc0c2b16/0_0.png",
-      tree: "https://cdn.midjourney.com/20b82ce3-dfd8-4fc0-80c3-258329d6dccc/0_1.png",
-      garland: "https://cdn.midjourney.com/37d5ab41-9c3d-4eb4-ac25-d09b774b6c85/0_0.png",
-      camframe: "https://cdn.midjourney.com/4b3b3e64-1840-43ae-97df-d591b21ce1cd/0_1.png"
+      ornament: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/ornament.webp",
+      tree: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/tree.webp",
+      garland: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/garland.webp",
+      camframe: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/camframe.webp"
     };
     var sc = document.createElement("script"); sc.id = "xmThemeJS"; sc.src = "xmas_theme.js?v=nov29f"; sc.defer = true;
     (document.head || document.documentElement).appendChild(sc);
@@ -2112,3 +2112,6 @@
   }, true);
   (function go(n) { if (window.SB && window.__shkUid && typeof bixLate === "function") { setTimeout(check, 3000); return; } if (n < 60) setTimeout(function () { go(n + 1); }, 1000); })(0);
 })();
+
+/* #dec17 board_cycle.js — a board that goes all the way around: the opening letter's lower cards come after C, not before */
+(function () { if (document.querySelector('script[src*="board_cycle.js"]')) return; var sc = document.createElement("script"); sc.src = "board_cycle.js?v=dec17a"; sc.defer = true; (document.head || document.documentElement).appendChild(sc); })();
