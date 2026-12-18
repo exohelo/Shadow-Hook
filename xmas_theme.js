@@ -81,7 +81,7 @@
     "html.season-xmas.xm-on.daylight .topbar{background:rgba(252,252,250,.9)!important}html.season-xmas.xm-on.daylight .nav{background:rgba(252,252,250,.92)!important}" +
     "html.season-xmas.xm-on #boot{background:linear-gradient(180deg,rgba(4,10,8,.6),rgba(4,10,8,.35) 45%,rgba(4,10,8,.85)),#06100b var(--xmBoot,none) center/cover no-repeat!important}" +
     /* Midjourney art (when SHK_XMAS_ART is set): photo string lights, the harbor panorama, the Santa-hat hook icon */
-    ".xm-limg:not(.xm-alpha){opacity:0}.xm-limg.xm-alpha{mix-blend-mode:normal!important}.xm-lights.xm-img{height:46px}.xm-limg{display:block;height:46px;background-repeat:repeat-x;background-size:auto 46px;background-position:0 -2px;mix-blend-mode:screen;animation:xmGlow 3.2s ease-in-out infinite}" +
+    ".xm-limg:not(.xm-alpha){opacity:0!important;animation:none!important}.xm-limg.xm-alpha{mix-blend-mode:normal!important}.xm-lights.xm-img{height:46px}.xm-limg{display:block;height:46px;background-repeat:repeat-x;background-size:auto 46px;background-position:0 -2px;mix-blend-mode:screen;animation:xmGlow 3.2s ease-in-out infinite}" +
     "@keyframes xmGlow{0%,100%{filter:brightness(1.05) saturate(1.1)}50%{filter:brightness(.78) saturate(1)}}" +
     ".xm-nav.xm-img{margin-bottom:-14px}" +
     ".xm-limg.xm-off{animation:none;filter:brightness(.42) saturate(.75)}" +
