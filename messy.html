@@ -276,9 +276,14 @@ function seg(opts,cur){ return opts.map(function(o){ return '<button data-v="'+o
 
 /* ───────── SWIPE ───────── */
 function drawSwipe(){
-  $('view').innerHTML=(ME&&ME.sex==='w'?'<div class="spbar">🔒 You\'re invisible to men. Only the ones you swipe right on can see you.</div>':'')+'<div class="deck" id="deck"><div class="empty" style="margin-top:40px"><b>Finding people on the dock…</b></div></div><div class="acts" id="acts" hidden><button id="bNo" aria-label="Pass">✕</button><button class="yes" id="bYes" aria-label="Like">♥</button></div>';
+  $('view').innerHTML=(ME&&ME.sex==='w'?'<div class="spbar">🔒 No name, no photo. Your photo only shows if you both say yes.</div>':'')+'<div class="deck" id="deck"><div class="empty" style="margin-top:40px"><b>Finding people on the dock…</b></div></div><div class="acts" id="acts" hidden><button id="bNo" aria-label="Pass">✕</button><button class="yes" id="bYes" aria-label="Like">♥</button></div>';
+  SEEALL=false;
   rpc('msy_deck').then(function(d){ DECK=(d||[]).slice(); paintDeck(); }).catch(function(e){ toast(e.message); });
 }
+/* dec18: the pool is small, so "No match? See who else is on" opens everyone who fits, best matches first */
+var SEEALL=false;
+function seeAll(){ SEEALL=true; var D=$('deck'); if(D) D.innerHTML='<div class="empty" style="margin-top:40px"><b>Looking around the dock…</b></div>';
+  rpc('msy_deck',{p_all:true}).then(function(d){ DECK=(d||[]).slice(); paintDeck(); }).catch(function(e){ toast(e.message); }); }
 function cardHTML(c){
   var ch='<div class="chips">'+(c.she_picked?'<span class="chip hot">💅 She picked you</span>':c.likes_you?'<span class="chip hot">👀 Likes you</span>':'')+(c.on?'<span class="chip on">● On now</span>':'')+(c.here&&HERE[c.here]?'<span class="chip">'+HERE[c.here]+'</span>':'')+'</div>';
   return '<div class="stamp like">LIKE</div><div class="stamp nope">NOPE</div><div class="art" style="background-image:url('+ART.hero+')"><div class="av">'+av(c.av,132)+'</div></div>'+
@@ -288,7 +293,9 @@ function paintDeck(){
   var D=$('deck'); if(!D) return;
   var sx=ME&&ME.sex, intoW=INFO&&(INFO.into==='w'||INFO.into==='b');
   if(!DECK.length){ $('acts').hidden=true;
-    D.innerHTML=(sx==='m'&&intoW)
+    D.innerHTML=!SEEALL
+      ?'<div class="empty" style="margin-top:20px"><b>No match yet?</b><p>See everyone else on Messy who fits you, best matches first.</p><button class="btn pk" onclick="seeAll()">👀 See who else is on</button><div style="height:8px"></div><button class="btn gh" onclick="go(\'me\')">✏️ Polish my card</button></div>'
+      :false&&(sx==='m'&&intoW)
       ?'<div class="empty" style="margin-top:20px"><b>💅 She picks</b><p>Women on Messy are invisible until one of them swipes right on you. When she does, she lands right here.</p><p>Best move: a great look and three answers that make her laugh.</p><button class="btn pk" onclick="go(\'me\')">✏️ Polish my card</button><div style="height:8px"></div><button class="btn gh" onclick="go(\'party\')">🎉 Go to the Party</button></div>'
       :'<div class="empty" style="margin-top:20px"><b>You\'ve seen everyone for now 🌅</b><p>New people show up as they make cards. The Party is the fastest way to meet whoever\'s around.</p><button class="btn pk" onclick="go(\'party\')">🎉 Go to the Party</button></div>';
     return; }
