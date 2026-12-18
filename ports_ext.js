@@ -1100,7 +1100,7 @@
       garland: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/garland.webp",
       camframe: "https://ehykqebzkbelwtkgjbml.supabase.co/storage/v1/object/public/gear/xmas/camframe.webp"
     };
-    var sc = document.createElement("script"); sc.id = "xmThemeJS"; sc.src = "xmas_theme.js?v=nov29f"; sc.defer = true;
+    var sc = document.createElement("script"); sc.id = "xmThemeJS"; sc.src = "xmas_theme.js?v=dec18a"; sc.defer = true;
     (document.head || document.documentElement).appendChild(sc);
   }
   if (H.classList.contains("season-xmas")) { load(); return; }

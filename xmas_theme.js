@@ -81,7 +81,7 @@
     "html.season-xmas.xm-on.daylight .topbar{background:rgba(252,252,250,.9)!important}html.season-xmas.xm-on.daylight .nav{background:rgba(252,252,250,.92)!important}" +
     "html.season-xmas.xm-on #boot{background:linear-gradient(180deg,rgba(4,10,8,.6),rgba(4,10,8,.35) 45%,rgba(4,10,8,.85)),#06100b var(--xmBoot,none) center/cover no-repeat!important}" +
     /* Midjourney art (when SHK_XMAS_ART is set): photo string lights, the harbor panorama, the Santa-hat hook icon */
-    ".xm-limg.xm-alpha{mix-blend-mode:normal!important}.xm-lights.xm-img{height:46px}.xm-limg{display:block;height:46px;background-repeat:repeat-x;background-size:auto 46px;background-position:0 -2px;mix-blend-mode:screen;animation:xmGlow 3.2s ease-in-out infinite}" +
+    ".xm-limg:not(.xm-alpha){opacity:0}.xm-limg.xm-alpha{mix-blend-mode:normal!important}.xm-lights.xm-img{height:46px}.xm-limg{display:block;height:46px;background-repeat:repeat-x;background-size:auto 46px;background-position:0 -2px;mix-blend-mode:screen;animation:xmGlow 3.2s ease-in-out infinite}" +
     "@keyframes xmGlow{0%,100%{filter:brightness(1.05) saturate(1.1)}50%{filter:brightness(.78) saturate(1)}}" +
     ".xm-nav.xm-img{margin-bottom:-14px}" +
     ".xm-limg.xm-off{animation:none;filter:brightness(.42) saturate(.75)}" +
@@ -269,6 +269,15 @@
   function lightsAlpha(src) {
     function put(u) { document.querySelectorAll(".xm-limg").forEach(function (e) { e.style.backgroundImage = "url(\"" + u + "\")"; e.classList.add("xm-alpha"); }); }
     if (lightsURL[src]) return put(lightsURL[src]);
+    /* dec18: the cut-out lights are kept in the phone's cache, so the next launch shows them at once (no black strip);
+       until they are ready the raw picture stays hidden (CSS: .xm-limg:not(.xm-alpha)) */
+    var CK = "/__xm_lights_keyed?src=" + encodeURIComponent(src), cached = Promise.resolve(null);
+    try { if (window.caches) cached = caches.open("shk-xm").then(function (c) { return c.match(CK); }).then(function (r) { return r ? r.blob() : null; }).catch(function () { return null; }); } catch (e) {}
+    cached.then(function (kb) {
+      if (kb && kb.size > 1000) { lightsURL[src] = URL.createObjectURL(kb); return put(lightsURL[src]); }
+      make();
+    });
+    function make() {
     try {
       fetch(src).then(function (r) { return r.blob(); }).then(createImageBitmap).then(function (bm) {
         var W = Math.min(1600, bm.width), Hh = Math.round(bm.height * W / bm.width), c = document.createElement("canvas"); c.width = W; c.height = Hh;
@@ -279,9 +288,11 @@
           d[i + 3] = Math.round(a * 255);
         }
         g.putImageData(id, 0, 0);
-        c.toBlob(function (b) { if (!b) return; lightsURL[src] = URL.createObjectURL(b); put(lightsURL[src]); }, "image/png");
-      }).catch(function () {});
-    } catch (e) {}
+        c.toBlob(function (b) { if (!b) return; lightsURL[src] = URL.createObjectURL(b); put(lightsURL[src]);
+          try { window.caches && caches.open("shk-xm").then(function (cc) { return cc.put(CK, new Response(b, { headers: { "Content-Type": "image/png" } })); }).catch(function () {}); } catch (e) {} }, "image/png");
+      }).catch(function () { document.querySelectorAll(".xm-limg").forEach(function (e) { e.style.opacity = "1"; }); });
+    } catch (e) { (function () { document.querySelectorAll(".xm-limg").forEach(function (e) { e.style.opacity = "1"; }); })(); }
+    }
   }
   // generic: key a black background out of a Midjourney picture (alpha from brightness) and hand back a blob URL
   var keyed = {};
