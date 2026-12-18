@@ -80,7 +80,7 @@
       "#apptCard .ap-when{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:#2ec4a0;color:#06231c;font-size:11px;font-weight:800}" +
       "#apptCard .ap-when.hot{background:#e0464b;color:#fff}" +
       "#apptCard .ap-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#apptCard .ap-b button,#apptCard .ap-b a{flex:1 1 auto;text-align:center;text-decoration:none;border:1px solid var(--line,rgba(255,255,255,.2));background:rgba(0,0,0,.12);color:var(--bone,#fff);border-radius:10px;padding:8px 6px;font-size:12px;font-weight:700}" +
-      "#apptCard.empty{padding:7px 12px;margin-bottom:10px;background:rgba(46,196,160,.06);border-color:rgba(46,196,160,.3)}#apptCard.empty .ap-h{margin-bottom:0;font-size:10.5px;color:rgba(46,196,160,.85)}#apptCard.empty .ap-add{padding:3px 9px;font-size:10.5px}" +
+      "#apptCard.empty{padding:7px 12px;margin-bottom:10px;background:rgba(46,196,160,.06);border-color:rgba(46,196,160,.3)}#apptCard.empty .ap-h{margin-bottom:0;gap:8px;font-size:10.5px;letter-spacing:.08em;color:rgba(46,196,160,.85)}#apptCard.empty .ap-h>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#apptCard.empty .ap-add{flex:none;white-space:nowrap;padding:3px 10px;font-size:10.5px}" +
       "#apptCard .ap-b .go{background:#1f8f5f;border-color:#1f8f5f;color:#fff}" +
       "html.daylight #apptCard{background:linear-gradient(180deg,rgba(20,140,110,.10),rgba(20,140,110,.03));border-color:rgba(20,120,95,.45)}html.daylight #apptCard .ap-h,html.daylight #apptCard .ap-add{color:#0f6e57;border-color:rgba(15,110,87,.5)}html.daylight #apptCard .ap-b button,html.daylight #apptCard .ap-b a{background:#fff}" +
       "#apptSheet{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}" +
@@ -109,7 +109,7 @@
     /* dec18: with nothing scheduled the card folds down to one slim line, so it stops taking up the top of Dockets */
     card.classList.toggle("empty", !list.length);
     var h = list.length ? '<div class="ap-h"><span>📅 COMING UP</span><button type="button" class="ap-add" data-ap="add">+ ADD</button></div>'
-      : '<div class="ap-h"><span>📅 GST OR APPOINTMENT COMING UP?</span><button type="button" class="ap-add" data-ap="add">+ ADD DATE</button></div>';
+      : '<div class="ap-h"><span>📅 GST OR APPOINTMENT?</span><button type="button" class="ap-add" data-ap="add">+ ADD</button></div>';
     list.forEach(function (a) {
       var w = whenTag(a), done = w[0] === "DONE";
       h += '<div class="ap-row"><div class="ap-t">' + esc(a.kind) + '<span class="ap-when' + (w[1] ? " hot" : "") + '">' + w[0] + '</span></div>' +
