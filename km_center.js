@@ -126,6 +126,7 @@
     if (o.some(function (x) { return x[0] === cur; })) w.value = cur;
   }
   function msg(t) { var m = $("kmcMsg"); if (m) m.textContent = t || ""; }
+  function msgHtml(h) { var m = $("kmcMsg"); if (m) m.innerHTML = h || ""; }
 
   function buildTop(card) {
     if ($("kmcTop")) return $("kmcTop");
@@ -162,10 +163,26 @@
       setTimeout(function () { try { window.kmOpenSheetEditor(k, w); } catch (e) {} }, 150);
     });
     $("kmcReread").addEventListener("click", function () { var b = $("kmBotPdf"); if (b) { b.click(); msg("Asked the bot to re-read today's union PDF. Its answer shows under System → The Bots."); } else msg("The bot isn't set up on this phone (System → The Bots → the key)."); });
-    $("kmcPredict").addEventListener("click", function () {
-      var b = $("kmWireRunBtn"); if (!b) { msg("The prediction engine isn't loaded yet. Try again in a moment."); return; }
-      var w = $("kmWireRun"); if (w && w.parentNode !== top) top.appendChild(w);
-      b.click(); setTimeout(function () { pull(deck().keys).then(paintBoards); }, 4000);
+    /* dec19: the old in-app engine (kmWireRunBtn) was deleted Dec 13; the ring model runs on the server every minute.
+       This button runs it right now (wire_ring_run_now, Keymaster only) and shows the latest calls. */
+    $("kmcPredict").addEventListener("click", async function () {
+      var btn = this; if (!window.SB) { msg("Not connected yet. Try again in a moment."); return; }
+      btn.disabled = true; msg("Running the prediction…");
+      try {
+        var r = await window.SB.rpc("wire_ring_run_now", { p_port: "lalb" }); if (r.error) throw r.error;
+        var d = r.data || {}, t = d.tick || {}, DW = { Sun: "Sun", Mon: "Mon", Tue: "Tue", Wed: "Wed", Thu: "Thu", Fri: "Fri", Sat: "Sat" };
+        function nm(k) { var m = /^\d{4}-(\d{2})-(\d{2})_(\w{3})_(AM|PM)$/.exec(k || ""); return m ? m[3] + " " + (m[4] === "AM" ? "day" : "night") + " " + (+m[1]) + "/" + (+m[2]) : k; }
+        var lines = (d.calls || []).map(function (c) {
+          var L = Math.round(+c.letters || 0), call = L >= 26 ? "full cycle from " + (c.start || "").charAt(0) : L + " letters " + (c.start || "") + " → " + c.stop + (c.lo && c.hi ? " (" + c.lo + "–" + c.hi + ")" : "");
+          var res = c.actual != null ? " · went " + c.actual + " to " + (c.end || "") : (c.locked ? " · locked" : " · updates every minute until lock");
+          return "<b>" + nm(c.k) + "</b>: " + call + res;
+        });
+        var wait = t.waiting ? "<br>Next board (" + nm(t.next) + ") is waiting on the " + t.waiting + "." : "";
+        msgHtml("✓ Prediction ran " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ".<br>" + lines.join("<br>") + wait);
+      } catch (e) { msg("✗ " + (e && e.message || e)); }
+      btn.disabled = false;
+      try { pull(deck().keys).then(paintBoards); } catch (e) {}
+      try { window.wireV2Paint && window.wireV2Paint(); } catch (e) {}
     });
     return top;
   }
