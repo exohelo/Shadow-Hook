@@ -13,10 +13,12 @@
      5. KEYMASTER FORCE (command center → "Force the board"): a live_wire row with src "force" overrules everything.
         Every phone shows that card, ignores every mark, scan and held card from before it, and only moves on with
         marks made after it. A newer force replaces an older one.
+     6. COUNCIL TOOL: every council seat (and the Keymaster) gets a "Force the board" button under BOARD ON on the
+        live card. Same force as #5; the server checks the seat (km_force_board) and records who did it.
      4. While a board is live the marks are re-read every 20 seconds, so a correction reaches every phone quickly. */
 (function () {
   "use strict";
-  if (window.__liveFix) return; window.__liveFix = "dec20b";
+  if (window.__liveFix) return; window.__liveFix = "dec20c";
   var LS = "shk_lw_block";
   function wk() { try { return typeof winKey === "function" ? winKey() : null; } catch (e) { return null; } }
   function norm(p) { return String(p || "").toUpperCase().trim(); }
@@ -128,6 +130,63 @@
     }, 20000);
     return true;
   }
+  /* 6. the council's Force the board tool on the live card */
+  var seat = null, seatAsked = 0;
+  function askSeat() {
+    if (seat !== null || !window.SB || Date.now() - seatAsked < 60000) return; seatAsked = Date.now();
+    try { window.SB.rpc("sc_am_council").then(function (r) { if (r && !r.error) seat = !!r.data; }, function () {}); } catch (e) {}
+  }
+  function css() {
+    if (document.getElementById("lfCss")) return;
+    var st = document.createElement("style"); st.id = "lfCss";
+    st.textContent = ".lf-row{display:flex;justify-content:center;margin:8px 0 2px}.lf-open{font:700 13px Barlow Condensed,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:8px 14px;border-radius:999px;border:1px solid rgba(240,180,80,.6);background:rgba(240,180,80,.12);color:#f0b450;cursor:pointer}" +
+      ".lf-veil{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}.lf-sheet{width:100%;max-width:520px;background:#141226;color:#eee;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));border-top:2px solid #f0b450;font-family:Inter,system-ui,sans-serif}" +
+      ".lf-sheet h3{margin:0 0 4px;font:700 20px Barlow Condensed,system-ui,sans-serif;letter-spacing:.08em;color:#f0b450}.lf-sheet p{margin:0 0 12px;font-size:13px;line-height:1.4;opacity:.85}.lf-sheet input{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;font:700 26px Barlow Condensed,system-ui,sans-serif;letter-spacing:.1em;text-align:center;text-transform:uppercase}" +
+      ".lf-btns{display:flex;gap:10px;margin-top:12px}.lf-btns button{flex:1;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#eee;font:700 15px Barlow Condensed,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.lf-btns .go{background:#f0b450;color:#1a1326;border-color:#f0b450}.lf-err{min-height:18px;margin-top:8px;font-size:13px;color:#ff9a8a;text-align:center}";
+    document.head.appendChild(st);
+  }
+  function sheet() {
+    if (document.getElementById("lfVeil")) return;
+    css();
+    var c = cur(), v = document.createElement("div"); v.className = "lf-veil"; v.id = "lfVeil";
+    v.innerHTML = '<div class="lf-sheet" role="dialog" aria-label="Force the board"><h3>\uD83D\uDCCC FORCE THE BOARD</h3>' +
+      "<p>Type the card the hall is really on. Every phone switches to it and ignores every mark and scan before it. Marks after it move the board on as usual. Your name goes on it.</p>" +
+      '<input id="lfPos" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="' + (c && c.pos ? c.pos : "W5000") + '">' +
+      '<div class="lf-err" id="lfErr"></div><div class="lf-btns"><button type="button" id="lfNo">Cancel</button><button type="button" class="go" id="lfGo">Force it</button></div></div>';
+    document.body.appendChild(v);
+    function shut() { try { v.remove(); } catch (e) {} }
+    v.addEventListener("click", function (e) { if (e.target === v) shut(); });
+    document.getElementById("lfNo").addEventListener("click", shut);
+    document.getElementById("lfGo").addEventListener("click", async function () {
+      var btn = this, err = document.getElementById("lfErr"), p = String(document.getElementById("lfPos").value || "").toUpperCase().replace(/\s+/g, ""), k = wk();
+      if (!/^[A-Z]\d{1,5}$/.test(p)) { err.textContent = "Type a card like W5000."; return; }
+      if (!k) { err.textContent = "No board is live right now."; return; }
+      btn.disabled = true; err.textContent = "";
+      try {
+        var r = await window.SB.rpc("km_force_board", { p_k: k, p_pos: p }); if (r.error) throw r.error;
+        try { await window.sbLoadLiveCalls(); } catch (e) {}
+        try { enforce(k); } catch (e) {}
+        try { window.dpRefresh && window.dpRefresh(); } catch (e) {}
+        try { typeof toast === "function" && toast("\uD83D\uDCCC Board forced to " + p + ". Every phone follows in about 20 seconds."); } catch (e) {}
+        shut();
+      } catch (e) { err.textContent = String(e && e.message || e); btn.disabled = false; }
+    });
+    setTimeout(function () { try { document.getElementById("lfPos").focus(); } catch (e) {} }, 60);
+  }
+  setInterval(function () {
+    try {
+      if (document.hidden || typeof liveWindow !== "function" || !liveWindow()) return;
+      askSeat(); if (seat !== true) return;
+      var on = document.querySelector(".dp-stats .dp-stat.on"), stats = on && on.closest(".dp-stats");
+      if (!stats || (stats.nextElementSibling && stats.nextElementSibling.classList.contains("lf-row"))) return;
+      css();
+      var row = document.createElement("div"); row.className = "lf-row";
+      row.innerHTML = '<button type="button" class="lf-open">\uD83D\uDCCC Council \u00B7 Force the board</button>';
+      row.firstChild.addEventListener("click", function (e) { e.stopPropagation(); sheet(); });
+      stats.parentNode.insertBefore(row, stats.nextSibling);
+    } catch (e) {}
+  }, 1000);
+
   var tries = 0, t = setInterval(function () { if (install() || ++tries > 120) clearInterval(t); }, 500);
   install();
 })();
