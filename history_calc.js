@@ -323,6 +323,8 @@
   async function find() {
     var out = $("hcOut"); out.innerHTML = '<div class="hc-note">Loading ' + (ROWS ? "" : "every dispatch since Dec 2024 ") + "…</div>";
     var rows; try { rows = await load(); } catch (e) { out.innerHTML = '<div class="hc-note">Couldn\'t load the history. Check your signal and try again.</div>'; return; }
+    /* dec20: the sheet can be closed while the history is still loading — nothing left to fill in */
+    if (!$("hcDay") || !$("hcSh") || !$("hcOut")) return; out = $("hcOut");
     var Q = { cas: num("hcCas"), hall: num("hcHall"), pma: num("hcPma") }, day = $("hcDay").value, sh = $("hcSh").value;
     if (Q.cas == null && Q.hall == null && Q.pma == null) { out.innerHTML = '<div class="hc-note" style="color:#e0a83e">Type at least one number: casual jobs, hall or PMA total.</div>'; return; }
     var scored = [];
@@ -355,6 +357,7 @@
     var box = $("hcAll"); if (!box) return;
     if (reset) { allShown = 0; box.innerHTML = '<div class="hc-note">Loading…</div>'; }
     var rows; try { rows = await load(); } catch (e) { box.innerHTML = '<div class="hc-note">Couldn\'t load the history.</div>'; return; }
+    if (!$("hcADay") || !$("hcASh") || !$("hcAll")) return; box = $("hcAll");
     var day = $("hcADay").value, sh = $("hcASh").value;
     var base = rows.filter(function (x) { return (!day || x.w === day) && (!sh || x.sh === sh); });
     paintKinds("all", base);
