@@ -143,7 +143,11 @@
       '<div class="kmc-ed" id="kmcEd"><select id="kmcKey"></select><select id="kmcWhich"></select><button type="button" class="go" id="kmcOpenEd" style="flex:1 1 100%;min-height:40px;border-radius:10px;border:0;font-weight:800">Open the Sheet Editor</button></div>' +
       '<button type="button" id="kmcReread">⟳ Re-read union PDF</button>' +
       '<button type="button" class="go" id="kmcPredict">⚡ Run the prediction</button>' +
-      '</div><div class="kmc-msg" id="kmcMsg"></div>';
+      '</div>' +
+      /* dec20: Keymaster force — overrules every mark and scan, on every phone */
+      '<div style="display:flex;gap:8px;margin-top:8px;align-items:stretch"><input id="kmcForcePos" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" maxlength="6" placeholder="W5000" style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid rgba(122,130,138,.5);background:transparent;color:inherit;font:700 18px Barlow Condensed,sans-serif;letter-spacing:.08em;text-transform:uppercase">' +
+      '<button type="button" id="kmcForce" style="flex:1.4">\uD83D\uDCCC Force the board</button></div>' +
+      '<div class="kmc-msg" id="kmcMsg"></div>';
     card.insertBefore(top, card.children[2] || null);
 
     $("kmcPmaFile").addEventListener("change", async function () {
@@ -165,6 +169,23 @@
     $("kmcReread").addEventListener("click", function () { var b = $("kmBotPdf"); if (b) { b.click(); msg("Asked the bot to re-read today's union PDF. Its answer shows under System → The Bots."); } else msg("The bot isn't set up on this phone (System → The Bots → the key)."); });
     /* dec19: the old in-app engine (kmWireRunBtn) was deleted Dec 13; the ring model runs on the server every minute.
        This button runs it right now (wire_ring_run_now, Keymaster only) and shows the latest calls. */
+    $("kmcForce").addEventListener("click", async function () {
+      var btn = this, p = String($("kmcForcePos").value || "").toUpperCase().replace(/\s+/g, "");
+      if (!/^[A-Z]\d{1,5}$/.test(p)) { msg("Type the card the board is on, like W5000."); return; }
+      var k = null; try { k = typeof winKey === "function" ? winKey() : null; } catch (e) {}
+      if (!k) { msg("No board is live right now. Force works while a dispatch is on the air."); return; }
+      if (!window.SB) { msg("Not connected yet. Try again in a moment."); return; }
+      btn.disabled = true; msg("Forcing the board to " + p + "…");
+      try {
+        var r = await window.SB.rpc("km_force_board", { p_k: k, p_pos: p }); if (r.error) throw r.error;
+        try { typeof sbLoadLiveCalls === "function" && await sbLoadLiveCalls(); } catch (e) {}
+        try { window.__liveForceApply && window.__liveForceApply(); } catch (e) {}
+        try { window.dpRefresh && window.dpRefresh(); } catch (e) {}
+        $("kmcForcePos").value = "";
+        msg("✓ Board forced to " + p + ". Every phone shows it within about 20 seconds. Marks after this move it on; everything before it is ignored.");
+      } catch (e) { msg("✗ " + (e && e.message || e)); }
+      btn.disabled = false;
+    });
     $("kmcPredict").addEventListener("click", async function () {
       var btn = this; if (!window.SB) { msg("Not connected yet. Try again in a moment."); return; }
       btn.disabled = true; msg("Running the prediction…");
