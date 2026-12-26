@@ -48,12 +48,14 @@
     "#nyCap{position:absolute;left:0;right:0;bottom:calc(24% + env(safe-area-inset-bottom));text-align:center;padding:0 24px;pointer-events:none;font-family:Anton,'Bebas Neue',Impact,sans-serif;font-size:min(9vw,44px);line-height:1.15;letter-spacing:.02em;text-shadow:0 2px 14px #000,0 0 30px rgba(4,6,26,.9);opacity:0;transition:opacity .9s}#nyCap.on{opacity:1}" +
     "#nyEnd{position:absolute;left:0;right:0;top:32%;text-align:center;padding:0 24px;display:none}#nyEnd.on{display:block}" +
     "#nyEnd h2{margin:0;font-family:Anton,'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:min(13vw,64px);line-height:1.1;color:#ffe9a8}#nyEnd p{margin:14px auto 26px;max-width:340px;font-size:19px;line-height:1.45}#nyEnd div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}" +
-    "#nySongBtn{position:fixed;right:14px;bottom:calc(var(--nvH,64px) + 26px);width:44px;height:44px;border-radius:50%;padding:0;z-index:45;border:1px solid rgba(255,214,120,.6);background:#0b1030;color:#fff;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}#nySongBtn:focus-visible,#nySong button:focus-visible{outline:3px solid #ffe9a8;outline-offset:2px}" +
-    "html.so-open #nySongBtn,html.dp-open #nySongBtn{display:none!important}" +
-    "#nySong{position:fixed;right:12px;bottom:calc(var(--nvH,64px) + 20px);width:216px;z-index:46;border-radius:14px;overflow:hidden;background:#0b1030;color:#fff;border:1px solid rgba(255,214,120,.5);box-shadow:0 8px 26px rgba(0,0,0,.5)}#nySong iframe{display:block;width:100%;height:200px;border:0}" +
-    "#nySong .h{display:flex;align-items:center;gap:6px;padding-left:12px;cursor:move;touch-action:none}#nySong .h span{flex:1;min-width:0;font-size:13px;font-weight:700;color:#ffe9a8!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nySong .h button{width:44px;height:40px;border:0;background:none;color:#fff!important;font-size:16px;cursor:pointer}" +
-    "#nySong.show{right:auto!important;top:auto!important;left:50%!important;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:2147483001;width:204px}#nySong.show .h{display:none}" +
-    "#nyFull.song #nyCap{bottom:calc(230px + env(safe-area-inset-bottom))}#nyFull.song #nyEnd{top:min(20%,90px)}" +
+    "#nySongBtn{position:fixed;right:14px;bottom:calc(var(--nvH,64px) + 26px);width:44px;height:44px;border-radius:50%;padding:0;z-index:45;border:1px solid rgba(255,214,120,.6);background:#0b1030;color:#fff;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}#nySongBtn:focus-visible{outline:3px solid #ffe9a8;outline-offset:2px}" +
+    "#nySongBtn.off{opacity:.6}html.so-open #nySongBtn,html.dp-open #nySongBtn{display:none!important}" +
+    "#nyBgd{position:fixed;inset:0;z-index:0;pointer-events:none;background:#17100a url(ny_champagne.webp?v=1) 30% 50%/cover no-repeat}" +
+    "#nyBgd:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,10,4,.64),rgba(16,10,4,.42) 42%,rgba(16,10,4,.76))}" +
+    "html.ny-on body{background:#17100a}html.ny-on .arc-aurora,html.ny-on .arc-grid{display:none!important}" +
+    "html.ny-on.daylight body{background:#f6efe2}html.ny-on.daylight #nyBgd:after{background:linear-gradient(180deg,rgba(252,246,234,.84),rgba(252,246,234,.68) 40%,rgba(252,246,234,.88))}" +
+    "#nyQ{position:absolute;left:0;right:0;bottom:calc(11% + env(safe-area-inset-bottom));padding:0 30px;text-align:center;pointer-events:none;font-family:'Playfair Display','Cormorant Garamond',Georgia,'Times New Roman',serif;font-style:italic;font-size:min(6vw,27px);line-height:1.42;color:#fff3d6;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 26px rgba(16,10,4,.9);opacity:0;transition:opacity 1.6s}#nyQ.on{opacity:1}#nyQ span{display:block;max-width:560px;margin:0 auto}" +
+    "#nyFull.nyfar{background:#17100a url(ny_champagne.webp?v=1) 30% 50%/cover no-repeat}#nyFull.nyfar canvas{display:none}#nyFull.nyfar:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,10,4,.62),rgba(16,10,4,.3) 45%,rgba(16,10,4,.82))}#nyFull.nyfar #nyMid{top:16%}" +
     "@media (prefers-reduced-motion:reduce){#nyMid .n.p{animation:none}}";
   (D.head || H).appendChild(css);
 
@@ -149,70 +151,68 @@
   function lift(x) { if (ready()) play("lift", 0, .2, x, .9 + Math.random() * .25); }
 
   /* ---------- the song ----------
-     #nymusic(dec26) — Kenny G, "Auld Lang Syne" (official audio, YouTube 6xeMFywzp5A), picked by EXO. It's a label recording, so it plays
-     in YouTube's own player, in plain sight: no hidden player and no file of our own. It starts on the first tap in the app and repeats the
-     whole time the New Year theme is on. ✕ turns it off and that is remembered; the 🎵 button (bottom right) brings it back. In the show, "Tap for sound" starts it too, and it goes back to the first note at midnight. */
-  var VID = "6xeMFywzp5A", MB = null, MF = null, MS = 0, mReady = false, mWant = -1, mShake = 0, mHint = 0;
-  function mSend(o) { try { MF.contentWindow.postMessage(JSON.stringify(o), "https://www.youtube.com"); } catch (e) {} }
-  function mCmd(f, a) { mSend({ event: "command", func: f, args: a || [], id: 1, channel: "widget" }); }
-  function songOpen(at) {
-    at = Math.max(0, Math.round(at || 0) % 290);
-    if (MB) { songSeek(at); return; }
-    MB = D.createElement("div"); MB.id = "nySong"; MB.setAttribute("role", "region"); MB.setAttribute("aria-label", "New Year music");
-    MB.innerHTML = '<div class="h"><span>Auld Lang Syne · Kenny G</span><button type="button" aria-label="Stop the music">✕</button></div>';
-    MF = D.createElement("iframe"); MF.title = "Auld Lang Syne by Kenny G"; MF.setAttribute("allow", "autoplay; encrypted-media"); MF.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    MF.src = "https://www.youtube.com/embed/" + VID + "?enablejsapi=1&autoplay=1&playsinline=1&rel=0&loop=1&playlist=" + VID + "&start=" + at + "&origin=" + encodeURIComponent(location.origin);
-    MB.appendChild(MF); D.body.appendChild(MB); mReady = false; MS = -1; mWant = -1; clearInterval(mShake);
-    var n = 0; mShake = setInterval(function () { if (mReady || ++n > 40) return clearInterval(mShake); mSend({ event: "listening", id: 1, channel: "widget" }); }, 400);
-    MB.querySelector("button").addEventListener("click", function (e) { e.stopPropagation(); songPref("off"); songClose(); }); songDrag(MB.querySelector(".h"));
-    clearTimeout(mHint); mHint = setTimeout(function () { if (MB && MS !== 1 && MS !== 3) MB.querySelector("span").textContent = "Tap ▶ to start the music"; }, 3500);   // some iPhones want the tap on the player itself
+     #nymusic(dec26b) — "Auld Lang Syne", sound only (EXO: no video). The tune is traditional and in the public domain; the recording is our
+     own arrangement (sax, piano, strings; FluidR3 instruments, MIT license) in ny_auld.mp3, so there's no player to show and no ads.
+     It tries to start when the app opens (phones that block that start it on the first touch) and repeats the whole time the New Year theme is on. The round button (bottom right) turns
+     it off and that is remembered. At midnight it jumps to the first note of the melody. */
+  var SONG = "ny_auld.mp3?v=1", TUNE = 13.6, SKEY = "shadowhook_nymusic", A = null, mOn = false, mHeld = false, mBack = false, mTry = 0;
+  function songPref(v) { try { if (v) localStorage.setItem(SKEY, v); return localStorage.getItem(SKEY); } catch (e) { return null; } }
+  function decorOff() { try { return localStorage.getItem("shadowhook_decor") === "off"; } catch (e) { return false; } }
+  function nyOn() { return H.classList.contains("season-newyear") && !themeOff() && !decorOff(); }
+  /* fetched whole, ahead of time: a phone can then start it instantly and jump inside it, whatever the server supports */
+  var blobUrl = "", getting = false;
+  function songGet() {
+    if (blobUrl || getting) return; getting = true;
+    fetch(SONG).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { blobUrl = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })); songAuto(); }).catch(function () { getting = false; });
+  }
+  var autoDone = false;
+  function songAuto() {                                      // the start by itself; once per opening of the app
+    if (autoDone || !blobUrl || mOn || S || fake || D.hidden || songPref() === "off" || !nyOn() || H.classList.contains("at-gate") || otherSound() || busy()) return;
+    autoDone = true; songPlay();
+  }
+  function songPlay(at) {
+    if (A && !mOn && blobUrl && A.src !== blobUrl) { var was = A.currentTime; A.src = blobUrl; if (at == null && was > 0) at = was; }
+    if (!A) { A = new Audio(blobUrl || SONG); A.loop = true; A.preload = "auto"; A.id = "nyAudio"; A.addEventListener("error", function () { mOn = false; A = null; songPlace(); }); }
+    A.volume = S ? .8 : .55; if (at != null) songSeek(at);
+    mOn = true; var p = A.play(); if (p && p.catch) p.catch(function () { mOn = false; songPlace(); });          // the phone said no: the next tap tries again
     songPlace();
   }
-  function songSeek(at) { if (!MB) return; if (!mReady) { mWant = at; return; } mCmd("seekTo", [at, true]); mCmd("playVideo"); }
-  function songClose() { clearInterval(mShake); clearTimeout(mHint); if (MB) MB.remove(); MB = MF = null; MS = 0; songPlace(); }
+  function songSeek(at) { if (!A) return; var set = function () { try { A.currentTime = at % (A.duration || 144); } catch (e) {} }; if (A.readyState > 0) set(); else A.addEventListener("loadedmetadata", set, { once: true }); }
+  function songStop() { mOn = false; mHeld = mBack = false; if (A) A.pause(); songPlace(); }
   function songPlace() {
-    var inShow = !!S; if (MB) MB.className = inShow ? "show" : ""; if (S) S.el.classList.toggle("song", !!MB);
-    if (out) out.gain.value = MB ? .55 : .85;                                                   // booms sit under the song
-    var b = D.getElementById("nySongBtn"), on = H.classList.contains("season-newyear") && !H.classList.contains("at-gate") && !themeOff() && !decorOff() && !fake;
+    if (out) out.gain.value = mOn ? .6 : .85;                                                    // booms sit under the song
+    var b = D.getElementById("nySongBtn"), on = nyOn() && !H.classList.contains("at-gate") && !fake;
     if (!b && on) {
-      b = D.createElement("button"); b.type = "button"; b.id = "nySongBtn"; b.textContent = "🎵"; b.setAttribute("aria-label", "Play New Year music");
-      b.addEventListener("click", function (e) { e.stopPropagation(); songPref("on"); songOpen(0); }); D.body.appendChild(b);
+      b = D.createElement("button"); b.type = "button"; b.id = "nySongBtn";
+      b.addEventListener("click", function (e) { e.stopPropagation(); if (mOn) { songPref("off"); songStop(); } else { songPref("on"); songPlay(); } }); D.body.appendChild(b);
     }
-    if (b) b.style.display = on && !MB && !inShow ? "" : "none";
-    if (!on && MB && !inShow) songClose();
+    if (b) {
+      b.style.display = on && !S ? "" : "none"; var t = mOn ? "🎵" : "🔇", l = mOn ? "Turn New Year music off" : "Play New Year music";
+      if (b.textContent !== t) b.textContent = t; if (b.getAttribute("aria-label") !== l) b.setAttribute("aria-label", l); b.classList.toggle("off", !mOn);
+    }
+    if (!nyOn() && mOn && !S) songStop();
   }
-  var SKEY = "shadowhook_nymusic", mHeld = false, mBack = false;
-  function songPref(v) { try { if (v) localStorage.setItem(SKEY, v); return localStorage.getItem(SKEY); } catch (e) { return null; } }
-  /* first tap anywhere starts it (not in a text box, not over the camera or a video, not if it was turned off) */
-  D.addEventListener("click", function (e) {
-    if (MB || S || fake || songPref() === "off" || !H.classList.contains("season-newyear") || H.classList.contains("at-gate") || themeOff() || decorOff()) return;
-    if (/(^| )(so-open|dp-open)( |$)/.test(H.className) || otherSound() || busy() || (e.target.closest && e.target.closest("input,textarea,select,video,[contenteditable],#nySongBtn,#nyRow"))) return;
-    songOpen(0);
-  }, true);
-  function otherSound() { var m = D.querySelectorAll("video,audio"); for (var i = 0; i < m.length; i++) if (!m[i].paused && !m[i].ended && (m[i].srcObject || (!m[i].muted && m[i].volume > 0))) return true; return false; }
+  /* first touch anywhere starts it if the phone blocked the automatic start (not in a text box, not over the camera or a video, not if it was turned off) */
+  function firstTouch(e) {
+    if (mOn || S || fake || songPref() === "off" || !nyOn() || H.classList.contains("at-gate") || Date.now() - mTry < 250) return;
+    if (otherSound() || busy() || (e.target.closest && e.target.closest("input,textarea,select,video,audio,[contenteditable],#nySongBtn,#nyRow"))) return;
+    mTry = Date.now(); songPlay();
+  }
+  ["touchend", "click", "keydown"].forEach(function (n) { D.addEventListener(n, firstTouch, { capture: true, passive: true }); });
+  function otherSound() { var m = D.querySelectorAll("video,audio"); for (var i = 0; i < m.length; i++) if (m[i] !== A && !m[i].paused && !m[i].ended && (m[i].srcObject || (!m[i].muted && m[i].volume > 0))) return true; return false; }
   function songYield() {                                     // steps aside for voice clips, videos and the camera, then comes back
-    if (!MB || S) return; var o = otherSound(); if (o && !mHeld && MS === 1) { mHeld = true; mCmd("pauseVideo"); } else if (!o && mHeld) { mHeld = false; mCmd("playVideo"); }
+    if (!A || S) return; var o = otherSound(); if (o && mOn && !mHeld && !A.paused) { mHeld = true; A.pause(); } else if (!o && mHeld) { mHeld = false; if (mOn) songPlay(); }
+    else if (mOn && !mHeld && A.paused && !D.hidden) { mOn = false; songPlace(); }                // a call or another app took the sound: the next tap brings it back
   }
-  function songDrag(h) {                                     // drag the player by its title to move it out of the way
-    h.addEventListener("pointerdown", function (e) {
-      if (e.target.closest("button") || S) return; var b = MB, q = b.getBoundingClientRect(), dx = e.clientX - q.left, dy = e.clientY - q.top; try { h.setPointerCapture(e.pointerId); } catch (x) {}
-      function mv(v) { b.style.left = Math.max(4, Math.min(innerWidth - q.width - 4, v.clientX - dx)) + "px"; b.style.top = Math.max(4, Math.min(innerHeight - q.height - 4, v.clientY - dy)) + "px"; b.style.right = b.style.bottom = "auto"; }
-      function up() { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up); }
-      h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
-    });
+  D.addEventListener("visibilitychange", function () { if (!A) return; if (D.hidden) { mBack = mOn && !mHeld; A.pause(); } else if (mBack) { mBack = false; songPlay(); } });
+
+  /* ---------- the background ----------
+     #nybg(dec26) — champagne and gold ribbon (EXO's photo, ny_champagne.webp) behind the whole app, dimmed so the words stay easy to read. */
+  function backdrop() {
+    var on = nyOn(), b = D.getElementById("nyBgd"); if (H.classList.contains("ny-on") !== on) H.classList.toggle("ny-on", on);
+    if (on && !b && D.body) { b = D.createElement("div"); b.id = "nyBgd"; b.setAttribute("aria-hidden", "true"); D.body.insertBefore(b, D.body.firstChild); } else if (!on && b) b.remove();
   }
-  function decorOff() { try { return localStorage.getItem("shadowhook_decor") === "off"; } catch (e) { return false; } }
-  window.addEventListener("message", function (e) {
-    try {
-      if (!MF || e.source !== MF.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
-      var m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; if (!m) return;
-      if (!mReady) { mReady = true; mCmd("setVolume", [70]); if (mWant >= 0) { songSeek(mWant); mWant = -1; } }
-      if (m.event === "onError") { songClose(); try { window.toast && toast("The music couldn't load. Try again in a bit."); } catch (x) {} return; }
-      var st = m.event === "onStateChange" ? m.info : m.info && typeof m.info === "object" ? m.info.playerState : null;
-      if (typeof st === "number") { MS = st; if (st === 1) MB.querySelector("span").textContent = "Auld Lang Syne · Kenny G"; }
-    } catch (x) {}
-  });
-  D.addEventListener("visibilitychange", function () { if (!MB) return; if (D.hidden) { mBack = MS === 1; mCmd("pauseVideo"); } else if (mBack) { mBack = false; mCmd("playVideo"); } });
+  var QUOTE = "Time flies when you spend it with the ones you love, so hold them extra tight while they are still here.";
 
   /* ---------- the show ---------- */
   var COL = { gold: "#ffd36b", white: "#fff6e0", red: "#ff4d57", blue: "#5b8cff", green: "#5df08d", violet: "#b57bff", pink: "#ff7ac8", teal: "#4fe3e0", orange: "#ff9640" };
@@ -267,10 +267,11 @@
   function open(mode) {
     close(true);
     var el = D.createElement("div"); el.id = "nyFull"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "New Year countdown and fireworks");
-    el.innerHTML = '<canvas id="nyBg"></canvas><canvas id="nyFx"></canvas><div id="nyMid"><div class="k"></div><div class="n" aria-live="off"></div></div><div id="nyCap"></div>' +
+    el.innerHTML = '<canvas id="nyBg"></canvas><canvas id="nyFx"></canvas><div id="nyMid"><div class="k"></div><div class="n" aria-live="off"></div></div><div id="nyCap"></div><div id="nyQ"><span></span></div>' +
       '<div id="nyEnd"><h2></h2><p></p><div><button type="button" data-a="again">Watch again</button><button type="button" data-a="close">Close</button></div></div>' +
       '<button type="button" id="nySnd"></button><button type="button" id="nyX" aria-label="Close">✕</button>';
     D.body.appendChild(el);
+    el.querySelector("#nyQ span").textContent = "\u201C" + QUOTE + "\u201D";
     S = { el: el, mode: mode, t0: mode === "count" ? target() : now(), p: [], q: 1, slow: 0, prog: null, next: 0, t: 0, last: 0, raf: 0, sky: [0, 0, 0], skyA: 0, prev: D.activeElement };
     S.bg = el.querySelector("#nyBg"); S.fx = el.querySelector("#nyFx"); S.b = S.bg.getContext("2d"); S.g = S.fx.getContext("2d");
     S.buf = D.createElement("canvas"); S.f = S.buf.getContext("2d");
@@ -279,8 +280,8 @@
     el.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.id === "nyX" || b.dataset.a === "close") close();
-      else if (b.id === "nySnd") { if (sound) { audioOff(); songClose(); } else { audioOn(); songOpen(S.mode === "count" && now() < S.t0 ? 0 : (now() - S.t0) / 1000); } }
-      else if (b.dataset.a === "again") { var s = sound; open("replay"); if (s) { audioOn(); songOpen(0); } }
+      else if (b.id === "nySnd") { if (sound) { audioOff(); songStop(); } else { audioOn(); var el0 = (now() - S.t0) / 1000; songPlay(el0 > 0 ? TUNE + el0 : mOn ? null : 0); } }
+      else if (b.dataset.a === "again") { var s = sound; open("replay"); if (s) { audioOn(); songPlay(TUNE); } }
     });
     sndLabel(); size(); requestAnimationFrame(function () { el.classList.add("in"); }); setTimeout(prepare, 700); el.querySelector("#nyX").focus({ preventScroll: true });
     try { navigator.wakeLock && navigator.wakeLock.request("screen").then(function (w) { if (S && S.el === el) S.wl = w; else w.release(); }).catch(function () {}); } catch (e) {}
@@ -289,7 +290,7 @@
   function close(quiet) {
     if (!S) return; cancelAnimationFrame(S.raf); try { S.wl && S.wl.release(); } catch (e) {}
     var el = S.el, p = S.prev; S = null; el.remove();
-    if (!quiet) { closedFor = target(); audioOff(); if (fake || songPref() === "off" || !H.classList.contains("season-newyear")) songClose(); else songPlace(); try { p && p.focus && p.focus({ preventScroll: true }); } catch (e) {} }
+    if (!quiet) { closedFor = target(); audioOff(); if (A) A.volume = .55; if (fake || songPref() === "off" || !nyOn()) songStop(); else songPlace(); try { p && p.focus && p.focus({ preventScroll: true }); } catch (e) {} }
   }
   var closedFor = 0;
   D.addEventListener("keydown", function (e) { if (S && e.key === "Escape") close(); });
@@ -395,10 +396,11 @@
   function frame() {
     if (!S) return; var me = S; S.raf = requestAnimationFrame(frame); if (D.hidden) return;
     var T = (now() - S.t0) / 1000, ms = performance.now(), dt = S.last ? (ms - S.last) / 1000 : .016; S.last = ms;
+    var far = T < -60, q = S.el.querySelector("#nyQ"); if (S.el.classList.contains("nyfar") !== far) S.el.classList.toggle("nyfar", far); q.classList.toggle("on", far || (T >= 9 && T < 20));
     if (T < -1.2) return count(-T);
     if (T > LEN) return finish();
     if (T < 0) count(-T);
-    if (T >= 0 && T < 3 && !S.sang) { S.sang = true; if (S.mode === "count" && MB) songSeek(0); }                 // first note at midnight
+    if (T >= 0 && T < 3 && !S.sang) { S.sang = true; if (S.mode === "count" && mOn) songSeek(TUNE); }                 // first note of the melody at midnight
     if (!S.prog || T - S.t > 1.5) { start(T); if (T < 0) S.el.querySelector("#nyMid").style.display = ""; return; }
     if (T >= 0 && S.el.querySelector("#nyMid").style.display !== "none") S.el.querySelector("#nyMid").style.display = "none";
     dt = Math.max(.001, T - S.t); var nn = dt > .05 ? 2 : 1; for (var i = 0; i < nn; i++) step(dt / nn); flush(dt); paint();
@@ -413,7 +415,7 @@
   }
   function finish() {
     if (S.done) return; S.done = true; cancelAnimationFrame(S.raf); S.g.setTransform(1, 0, 0, 1, 0, 0); S.g.clearRect(0, 0, S.fx.width, S.fx.height);
-    S.el.querySelector("#nyMid").style.display = "none"; S.el.querySelector("#nyCap").classList.remove("on"); S.el.querySelector("#nyEnd").classList.add("on"); try { S.wl && S.wl.release(); } catch (e) {}
+    S.el.querySelector("#nyMid").style.display = "none"; S.el.querySelector("#nyCap").classList.remove("on"); S.el.querySelector("#nyQ").classList.remove("on"); S.el.querySelector("#nyEnd").classList.add("on"); try { S.wl && S.wl.release(); } catch (e) {}
   }
 
   /* ---------- the one timer ---------- */
@@ -422,10 +424,10 @@
   }
   function calm() { try { return matchMedia("(prefers-reduced-motion:reduce)").matches; } catch (e) { return false; } }
   function tick() {
-    row(); songPlace(); songYield(); if (S || D.hidden || fake) return;
+    backdrop(); row(); songPlace(); songYield(); if (nyOn() && songPref() !== "off" && !H.classList.contains("at-gate")) { songGet(); songAuto(); } if (S || D.hidden || fake) return;
     var d = target() - now(); if (d <= 60000 && d > -(LEN - 5) * 1000 && closedFor !== target() && !themeOff() && !calm() && !busy()) open("count");
   }
-  function boot() { row(); setInterval(tick, 1000); if (fake) open("count"); }
+  function boot() { backdrop(); row(); setInterval(tick, 1000); if (fake) open("count"); }
   if (D.body) boot(); else D.addEventListener("DOMContentLoaded", boot);
-  window.__nyShow = { v: "dec26a", song: function () { return { open: !!MB, ready: mReady, state: MS }; }, _snd: { setup: setupAudio, boom: boom, lift: lift, on: function () { sound = true; }, program: program, reset: function () { live = []; lastBoom = -1; } }, open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
+  window.__nyShow = { v: "dec26b", song: function () { return { on: mOn, t: A && Math.round(A.currentTime * 10) / 10, paused: A ? A.paused : null }; }, _snd: { setup: setupAudio, boom: boom, lift: lift, on: function () { sound = true; }, program: program, reset: function () { live = []; lastBoom = -1; } }, open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
 })();
