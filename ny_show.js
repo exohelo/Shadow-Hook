@@ -47,7 +47,7 @@
     "#nyMid .n.p{animation:nyP .9s ease-out}@keyframes nyP{from{transform:scale(1.35);opacity:.2}to{transform:none;opacity:1}}" +
     "#nyCap{position:absolute;left:0;right:0;bottom:calc(24% + env(safe-area-inset-bottom));text-align:center;padding:0 24px;pointer-events:none;font-family:Anton,'Bebas Neue',Impact,sans-serif;font-size:min(9vw,44px);line-height:1.15;letter-spacing:.02em;text-shadow:0 2px 14px #000,0 0 30px rgba(4,6,26,.9);opacity:0;transition:opacity .9s}#nyCap.on{opacity:1}" +
     "#nyEnd{position:absolute;left:0;right:0;top:32%;text-align:center;padding:0 24px;display:none}#nyEnd.on{display:block}" +
-    "#nyEnd h2{margin:0;font-family:Anton,'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:min(13vw,64px);line-height:1.1;color:#ffe9a8}#nyEnd p{margin:12px 0 24px;font-size:17px;line-height:1.4}#nyEnd div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}" +
+    "#nyEnd h2{margin:0;font-family:Anton,'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:min(13vw,64px);line-height:1.1;color:#ffe9a8}#nyEnd p{margin:14px auto 26px;max-width:340px;font-size:19px;line-height:1.45}#nyEnd div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}" +
     "@media (prefers-reduced-motion:reduce){#nyMid .n.p{animation:none}}";
   (D.head || H).appendChild(css);
 
@@ -196,13 +196,14 @@
     close(true);
     var el = D.createElement("div"); el.id = "nyFull"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "New Year countdown and fireworks");
     el.innerHTML = '<canvas id="nyBg"></canvas><canvas id="nyFx"></canvas><div id="nyMid"><div class="k"></div><div class="n" aria-live="off"></div></div><div id="nyCap"></div>' +
-      '<div id="nyEnd"><h2></h2><p>Be safe out there. See you on the board.</p><div><button type="button" data-a="again">Watch again</button><button type="button" data-a="close">Close</button></div></div>' +
+      '<div id="nyEnd"><h2></h2><p></p><div><button type="button" data-a="again">Watch again</button><button type="button" data-a="close">Close</button></div></div>' +
       '<button type="button" id="nySnd"></button><button type="button" id="nyX" aria-label="Close">✕</button>';
     D.body.appendChild(el);
     S = { el: el, mode: mode, t0: mode === "count" ? target() : now(), p: [], q: 1, slow: 0, prog: null, next: 0, t: 0, last: 0, raf: 0, sky: [0, 0, 0], skyA: 0, prev: D.activeElement };
     S.bg = el.querySelector("#nyBg"); S.fx = el.querySelector("#nyFx"); S.b = S.bg.getContext("2d"); S.g = S.fx.getContext("2d");
     S.buf = D.createElement("canvas"); S.f = S.buf.getContext("2d");
     el.querySelector("#nyEnd h2").textContent = "HAPPY NEW YEAR " + year();
+    el.querySelector("#nyEnd p").textContent = "Thank you for choosing The Shadow Hook. We hope to make more memories together in " + year() + ".";
     el.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.id === "nyX" || b.dataset.a === "close") close();
@@ -353,5 +354,5 @@
   }
   function boot() { row(); setInterval(tick, 1000); if (fake) open("count"); }
   if (D.body) boot(); else D.addEventListener("DOMContentLoaded", boot);
-  window.__nyShow = { v: "dec25b", _snd: { setup: setupAudio, boom: boom, lift: lift, on: function () { sound = true; }, program: program, reset: function () { live = []; lastBoom = -1; } }, open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
+  window.__nyShow = { v: "dec25c", _snd: { setup: setupAudio, boom: boom, lift: lift, on: function () { sound = true; }, program: program, reset: function () { live = []; lastBoom = -1; } }, open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
 })();
