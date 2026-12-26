@@ -56,6 +56,10 @@
     "html.ny-on.daylight body{background:#f6efe2}html.ny-on.daylight #nyBgd:after{background:linear-gradient(180deg,rgba(252,246,234,.84),rgba(252,246,234,.68) 40%,rgba(252,246,234,.88))}" +
     "#nyQ{position:absolute;left:0;right:0;bottom:calc(11% + env(safe-area-inset-bottom));padding:0 30px;text-align:center;pointer-events:none;font-family:'Playfair Display','Cormorant Garamond',Georgia,'Times New Roman',serif;font-style:italic;font-size:min(6vw,27px);line-height:1.42;color:#fff3d6;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 26px rgba(16,10,4,.9);opacity:0;transition:opacity 1.6s}#nyQ.on{opacity:1}#nyQ span{display:block;max-width:560px;margin:0 auto}" +
     "#nyFull.nyfar{background:#17100a url(ny_champagne.webp?v=1) 30% 50%/cover no-repeat}#nyFull.nyfar canvas{display:none}#nyFull.nyfar:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,10,4,.62),rgba(16,10,4,.3) 45%,rgba(16,10,4,.82))}#nyFull.nyfar #nyMid{top:16%}" +
+    "#nySong{position:fixed;right:12px;bottom:calc(var(--nvH,64px) + 20px);width:216px;z-index:46;border-radius:14px;overflow:hidden;background:#17100a;color:#fff;border:1px solid rgba(255,214,120,.5);box-shadow:0 8px 26px rgba(0,0,0,.5)}#nySong iframe{display:block;width:100%;height:200px;border:0}" +
+    "#nySong .h{display:flex;align-items:center;gap:6px;padding-left:12px;cursor:move;touch-action:none}#nySong .h span{flex:1;min-width:0;font-size:13px;font-weight:700;color:#ffe9a8!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#nySong .h button{width:44px;height:40px;border:0;background:none;color:#fff!important;font-size:16px;cursor:pointer}#nySong .h button:focus-visible{outline:3px solid #ffe9a8;outline-offset:-3px}" +
+    "#nySong.show{right:auto!important;top:auto!important;left:50%!important;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:2147483001;width:204px}#nySong.show .h{display:none}" +
+    "#nyFull.song #nyCap,#nyFull.song #nyQ{bottom:calc(226px + env(safe-area-inset-bottom))}#nyFull.song #nyEnd{top:min(20%,90px)}" +
     "@media (prefers-reduced-motion:reduce){#nyMid .n.p{animation:none}}";
   (D.head || H).appendChild(css);
 
@@ -151,34 +155,81 @@
   function lift(x) { if (ready()) play("lift", 0, .2, x, .9 + Math.random() * .25); }
 
   /* ---------- the song ----------
-     #nymusic(dec26b) — "Auld Lang Syne", sound only (EXO: no video). The tune is traditional and in the public domain; the recording is our
-     own arrangement (sax, piano, strings; FluidR3 instruments, MIT license) in ny_auld.mp3, so there's no player to show and no ads.
+     #nymusic(dec26c) — two versions of "Auld Lang Syne" (EXO):
+     · the website (a browser tab) plays Kenny G's recording from YouTube (6xeMFywzp5A). It's a label recording, so YouTube's own small
+       player stays in plain sight; its rules don't allow hiding it.
+     · the app (App Store / Google Play, or added to the home screen) plays our own, sound only, with nothing on screen. The tune is traditional and in the public domain; the recording is our
+       own arrangement (sax, piano, strings; FluidR3 instruments, MIT license) in ny_auld.mp3.
      It tries to start when the app opens (phones that block that start it on the first touch) and repeats the whole time the New Year theme is on. The round button (bottom right) turns
      it off and that is remembered. At midnight it jumps to the first note of the melody. */
   var SONG = "ny_auld.mp3?v=1", TUNE = 13.6, SKEY = "shadowhook_nymusic", A = null, mOn = false, mHeld = false, mBack = false, mTry = 0;
+  function inApp() {
+    try {
+      var C = window.Capacitor; if (window.SHK_IOS_STORE || (C && C.isNativePlatform && C.isNativePlatform())) return true;
+      if (typeof window.isStandalone === "function" && window.isStandalone()) return true;
+      return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || /^android-app:/.test(D.referrer || "");
+    } catch (e) { return true; }
+  }
+  var WEB = !inApp();
+  /* the website's player */
+  var VID = "6xeMFywzp5A", MB = null, MF = null, MS = -1, mReady = false, mWant = -1, mShake = 0, mHint = 0;
+  function ytCmd(f, a) { try { MF.contentWindow.postMessage(JSON.stringify({ event: "command", func: f, args: a || [], id: 1, channel: "widget" }), "https://www.youtube.com"); } catch (e) {} }
+  function ytSay(t) { var h = MB && MB.querySelector("span"); if (h && h.textContent !== t) h.textContent = t; }
+  function ytOpen(at) {
+    if (MB) { if (at != null) ytSeek(at); ytCmd("playVideo"); return; }
+    at = Math.max(0, Math.round(at || 0) % 290); MB = D.createElement("div"); MB.id = "nySong"; MB.setAttribute("role", "region"); MB.setAttribute("aria-label", "New Year music");
+    MB.innerHTML = '<div class="h"><span>Auld Lang Syne · Kenny G</span><button type="button" aria-label="Turn New Year music off">✕</button></div>';
+    MF = D.createElement("iframe"); MF.title = "Auld Lang Syne by Kenny G"; MF.setAttribute("allow", "autoplay; encrypted-media"); MF.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    MF.src = "https://www.youtube.com/embed/" + VID + "?enablejsapi=1&autoplay=1&playsinline=1&rel=0&loop=1&playlist=" + VID + "&start=" + at + "&origin=" + encodeURIComponent(location.origin);
+    MB.appendChild(MF); D.body.appendChild(MB); mReady = false; MS = -1; mWant = -1; clearInterval(mShake); clearTimeout(mHint);
+    var n = 0; mShake = setInterval(function () { if (mReady || ++n > 40 || !MF) return clearInterval(mShake); try { MF.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "https://www.youtube.com"); } catch (e) {} }, 400);
+    MB.querySelector("button").addEventListener("click", function (e) { e.stopPropagation(); songPref("off"); songStop(); });
+    mHint = setTimeout(function () { if (MB && MS !== 1 && MS !== 3) ytSay("Tap ▶ for the music"); }, 3500); ytDrag(MB.querySelector(".h"));
+  }
+  function ytSeek(at) { if (!mReady) mWant = at; else { ytCmd("seekTo", [at, true]); ytCmd("playVideo"); } }
+  function ytClose() { clearInterval(mShake); clearTimeout(mHint); if (MB) MB.remove(); MB = MF = null; MS = -1; mReady = false; }
+  function ytDrag(h) {                                       // drag it by the title to move it out of the way
+    h.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button") || S) return; var b = MB, q = b.getBoundingClientRect(), dx = e.clientX - q.left, dy = e.clientY - q.top; try { h.setPointerCapture(e.pointerId); } catch (x) {}
+      function mv(v) { b.style.left = Math.max(4, Math.min(innerWidth - q.width - 4, v.clientX - dx)) + "px"; b.style.top = Math.max(4, Math.min(innerHeight - q.height - 4, v.clientY - dy)) + "px"; b.style.right = b.style.bottom = "auto"; }
+      function up() { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up); }
+      h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+    });
+  }
+  window.addEventListener("message", function (e) {
+    try {
+      if (!MF || e.source !== MF.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+      var m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; if (!m) return;
+      if (!mReady) { mReady = true; ytCmd("setVolume", [70]); if (mWant >= 0) { var w = mWant; mWant = -1; ytSeek(w); } }
+      if (m.event === "onError") { ytClose(); WEB = false; if (mOn) { songGet(); songPlay(); } return; }                 // YouTube won't play it here: use our own
+      var st = m.event === "onStateChange" ? m.info : m.info && typeof m.info === "object" ? m.info.playerState : null;
+      if (typeof st === "number") { MS = st; if (st === 1) ytSay("Auld Lang Syne · Kenny G"); }
+    } catch (x) {}
+  });
   function songPref(v) { try { if (v) localStorage.setItem(SKEY, v); return localStorage.getItem(SKEY); } catch (e) { return null; } }
   function decorOff() { try { return localStorage.getItem("shadowhook_decor") === "off"; } catch (e) { return false; } }
   function nyOn() { return H.classList.contains("season-newyear") && !themeOff() && !decorOff(); }
   /* fetched whole, ahead of time: a phone can then start it instantly and jump inside it, whatever the server supports */
   var blobUrl = "", getting = false;
   function songGet() {
-    if (blobUrl || getting) return; getting = true;
+    if (WEB || blobUrl || getting) return; getting = true;
     fetch(SONG).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { blobUrl = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" })); songAuto(); }).catch(function () { getting = false; });
   }
   var autoDone = false;
   function songAuto() {                                      // the start by itself; once per opening of the app
-    if (autoDone || !blobUrl || mOn || S || fake || D.hidden || songPref() === "off" || !nyOn() || H.classList.contains("at-gate") || otherSound() || busy()) return;
+    if (autoDone || (!WEB && !blobUrl) || mOn || S || fake || D.hidden || songPref() === "off" || !nyOn() || H.classList.contains("at-gate") || otherSound() || busy()) return;
     autoDone = true; songPlay();
   }
   function songPlay(at) {
+    if (WEB) { mOn = true; ytOpen(at); songPlace(); return; }
     if (A && !mOn && blobUrl && A.src !== blobUrl) { var was = A.currentTime; A.src = blobUrl; if (at == null && was > 0) at = was; }
     if (!A) { A = new Audio(blobUrl || SONG); A.loop = true; A.preload = "auto"; A.id = "nyAudio"; A.addEventListener("error", function () { mOn = false; A = null; songPlace(); }); }
     A.volume = S ? .8 : .55; if (at != null) songSeek(at);
     mOn = true; var p = A.play(); if (p && p.catch) p.catch(function () { mOn = false; songPlace(); });          // the phone said no: the next tap tries again
     songPlace();
   }
-  function songSeek(at) { if (!A) return; var set = function () { try { A.currentTime = at % (A.duration || 144); } catch (e) {} }; if (A.readyState > 0) set(); else A.addEventListener("loadedmetadata", set, { once: true }); }
-  function songStop() { mOn = false; mHeld = mBack = false; if (A) A.pause(); songPlace(); }
+  function songSeek(at) { if (WEB) { if (MB) ytSeek(Math.max(0, at - TUNE)); return; } if (!A) return; var set = function () { try { A.currentTime = at % (A.duration || 144); } catch (e) {} }; if (A.readyState > 0) set(); else A.addEventListener("loadedmetadata", set, { once: true }); }
+  function songStop() { mOn = false; mHeld = mBack = false; if (A) A.pause(); ytClose(); songPlace(); }
   function songPlace() {
     if (out) out.gain.value = mOn ? .6 : .85;                                                    // booms sit under the song
     var b = D.getElementById("nySongBtn"), on = nyOn() && !H.classList.contains("at-gate") && !fake;
@@ -187,13 +238,15 @@
       b.addEventListener("click", function (e) { e.stopPropagation(); if (mOn) { songPref("off"); songStop(); } else { songPref("on"); songPlay(); } }); D.body.appendChild(b);
     }
     if (b) {
-      b.style.display = on && !S ? "" : "none"; var t = mOn ? "🎵" : "🔇", l = mOn ? "Turn New Year music off" : "Play New Year music";
+      b.style.display = on && !S && !MB ? "" : "none"; var t = mOn ? "🎵" : "🔇", l = mOn ? "Turn New Year music off" : "Play New Year music";
       if (b.textContent !== t) b.textContent = t; if (b.getAttribute("aria-label") !== l) b.setAttribute("aria-label", l); b.classList.toggle("off", !mOn);
     }
+    if (MB && (MB.className === "show") !== !!S) MB.className = S ? "show" : ""; if (S) S.el.classList.toggle("song", !!MB);
     if (!nyOn() && mOn && !S) songStop();
   }
   /* first touch anywhere starts it if the phone blocked the automatic start (not in a text box, not over the camera or a video, not if it was turned off) */
   function firstTouch(e) {
+    if (WEB && MB && !S && !mHeld && MS !== 1 && MS !== 3 && MS !== 2) { ytCmd("playVideo"); return; }     // the browser blocked the automatic start: this touch allows it
     if (mOn || S || fake || songPref() === "off" || !nyOn() || H.classList.contains("at-gate") || Date.now() - mTry < 250) return;
     if (otherSound() || busy() || (e.target.closest && e.target.closest("input,textarea,select,video,audio,[contenteditable],#nySongBtn,#nyRow"))) return;
     mTry = Date.now(); songPlay();
@@ -201,10 +254,13 @@
   ["touchend", "click", "keydown"].forEach(function (n) { D.addEventListener(n, firstTouch, { capture: true, passive: true }); });
   function otherSound() { var m = D.querySelectorAll("video,audio"); for (var i = 0; i < m.length; i++) if (m[i] !== A && !m[i].paused && !m[i].ended && (m[i].srcObject || (!m[i].muted && m[i].volume > 0))) return true; return false; }
   function songYield() {                                     // steps aside for voice clips, videos and the camera, then comes back
+    if (WEB) { if (!MB || S) return; var v = otherSound(); if (v && !mHeld && MS === 1) { mHeld = true; ytCmd("pauseVideo"); } else if (!v && mHeld) { mHeld = false; ytCmd("playVideo"); } return; }
     if (!A || S) return; var o = otherSound(); if (o && mOn && !mHeld && !A.paused) { mHeld = true; A.pause(); } else if (!o && mHeld) { mHeld = false; if (mOn) songPlay(); }
     else if (mOn && !mHeld && A.paused && !D.hidden) { mOn = false; songPlace(); }                // a call or another app took the sound: the next tap brings it back
   }
-  D.addEventListener("visibilitychange", function () { if (!A) return; if (D.hidden) { mBack = mOn && !mHeld; A.pause(); } else if (mBack) { mBack = false; songPlay(); } });
+  D.addEventListener("visibilitychange", function () {
+    if (WEB) { if (!MB) return; if (D.hidden) { mBack = MS === 1; ytCmd("pauseVideo"); } else if (mBack) { mBack = false; ytCmd("playVideo"); } return; }
+    if (!A) return; if (D.hidden) { mBack = mOn && !mHeld; A.pause(); } else if (mBack) { mBack = false; songPlay(); } });
 
   /* ---------- the background ----------
      #nybg(dec26) — champagne and gold ribbon (EXO's photo, ny_champagne.webp) behind the whole app, dimmed so the words stay easy to read. */
@@ -280,8 +336,8 @@
     el.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.id === "nyX" || b.dataset.a === "close") close();
-      else if (b.id === "nySnd") { if (sound) { audioOff(); songStop(); } else { audioOn(); var el0 = (now() - S.t0) / 1000; songPlay(el0 > 0 ? TUNE + el0 : mOn ? null : 0); } }
-      else if (b.dataset.a === "again") { var s = sound; open("replay"); if (s) { audioOn(); songPlay(TUNE); } }
+      else if (b.id === "nySnd") { if (sound) { audioOff(); songStop(); } else { audioOn(); var el0 = (now() - S.t0) / 1000; songPlay(el0 > 0 ? (WEB ? 0 : TUNE) + el0 : mOn ? null : 0); } }
+      else if (b.dataset.a === "again") { var s = sound; open("replay"); if (s) { audioOn(); songPlay(WEB ? 0 : TUNE); } }
     });
     sndLabel(); size(); requestAnimationFrame(function () { el.classList.add("in"); }); setTimeout(prepare, 700); el.querySelector("#nyX").focus({ preventScroll: true });
     try { navigator.wakeLock && navigator.wakeLock.request("screen").then(function (w) { if (S && S.el === el) S.wl = w; else w.release(); }).catch(function () {}); } catch (e) {}
@@ -429,5 +485,5 @@
   }
   function boot() { backdrop(); row(); setInterval(tick, 1000); if (fake) open("count"); }
   if (D.body) boot(); else D.addEventListener("DOMContentLoaded", boot);
-  window.__nyShow = { v: "dec26b", song: function () { return { on: mOn, t: A && Math.round(A.currentTime * 10) / 10, paused: A ? A.paused : null }; }, _snd: { setup: setupAudio, boom: boom, lift: lift, on: function () { sound = true; }, program: program, reset: function () { live = []; lastBoom = -1; } }, open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
+  window.__nyShow = { v: "dec26c", song: function () { return { web: WEB, yt: MB ? MS : null, on: mOn, t: A && Math.round(A.currentTime * 10) / 10, paused: A ? A.paused : null }; }, _snd: { setup: setupAudio, boom: boom, lift: lift, on: function () { sound = true; }, program: program, reset: function () { live = []; lastBoom = -1; } }, open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
 })();
