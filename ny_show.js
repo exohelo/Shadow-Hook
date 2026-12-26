@@ -39,7 +39,7 @@
     "#nyFull.in{opacity:1}#nyFull canvas{position:absolute;inset:0;width:100%;height:100%;display:block}" +
     "#nyFull button{font:inherit;color:#fff;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:rgba(4,6,26,.6);border-radius:999px;min-height:44px;padding:0 18px;font-weight:700;font-size:15px}" +
     "#nyFull button:focus-visible{outline:3px solid #ffe9a8;outline-offset:2px}" +
-    "#nyCredF a{color:inherit!important;text-decoration:underline}#nyCredF{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));padding:0 20px;text-align:center;font-size:11px;line-height:1.4;color:#e8dfc8;text-shadow:0 1px 4px #000;z-index:2}" +
+    "#nyCredF summary{list-style:none;cursor:pointer;display:inline-block;padding:8px 10px}#nyCredF summary::-webkit-details-marker{display:none}#nyCredF a{color:inherit!important;text-decoration:underline}#nyCredF{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));padding:0 20px;text-align:center;font-size:11px;line-height:1.4;color:#e8dfc8;text-shadow:0 1px 4px #000;z-index:2}" +
     "#nyX{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:44px;padding:0!important}" +
     "#nySnd{position:absolute;left:14px;top:calc(14px + env(safe-area-inset-top))}" +
     "#nyMid{position:absolute;left:0;right:0;top:30%;text-align:center;pointer-events:none;padding:0 20px}" +
@@ -60,7 +60,8 @@
     "@media (prefers-reduced-motion:reduce){#nyMid .n.p{animation:none}}";
   (D.head || H).appendChild(css);
 
-  var CRED = 'Music: Auld Lang Syne by Alexander Nakarada (<a href="https://creatorchords.com" target="_blank" rel="noopener">CreatorChords</a>), from <a href="https://www.free-stock-music.com" target="_blank" rel="noopener">free-stock-music.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, trimmed';
+  /* one short line; a tap opens the rest (the license wants the source, license link and "trimmed" within reach) */
+  var CRED = '<details><summary>Music: Auld Lang Syne by Alexander Nakarada</summary><a href="https://creatorchords.com" target="_blank" rel="noopener">CreatorChords</a> · <a href="https://www.free-stock-music.com/alexander-nakarada-auld-lang-syne.html" target="_blank" rel="noopener">free-stock-music.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · trimmed</details>';
   /* ---------- the one-row countdown ---------- */
   function two(n) { return (n < 10 ? "0" : "") + n; }
   function left(ms) {
@@ -196,7 +197,7 @@
   }
   /* first touch anywhere starts it if the phone blocked the automatic start (not in a text box, not over the camera or a video, not if it was turned off) */
   function firstTouch(e) {
-    if (S && !fake && !mOn && !sound && songPref() !== "off" && !(e.target.closest && e.target.closest("button,a")) && Date.now() - mTry > 250) {   // the show opened by itself: a tap anywhere on it starts the sound
+    if (S && !fake && !mOn && !sound && songPref() !== "off" && !(e.target.closest && e.target.closest("button,a,summary")) && Date.now() - mTry > 250) {   // the show opened by itself: a tap anywhere on it starts the sound
       mTry = Date.now(); var sb = D.getElementById("nySnd"); if (sb) sb.click(); return;
     }
     if (mOn || S || fake || songPref() === "off" || !nyOn() || H.classList.contains("at-gate") || Date.now() - mTry < 250) return;
@@ -434,5 +435,5 @@
   }
   function boot() { backdrop(); row(); setInterval(tick, 1000); if (fake) open("count"); }
   if (D.body) boot(); else D.addEventListener("DOMContentLoaded", boot);
-  window.__nyShow = { v: "dec26g", song: function () { return { on: mOn, t: A && Math.round(A.currentTime * 10) / 10, paused: A ? A.paused : null }; }, _snd: { setup: setupAudio, boom: boom, lift: lift, on: function () { sound = true; }, program: program, reset: function () { live = []; lastBoom = -1; } }, open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
+  window.__nyShow = { v: "dec26h", song: function () { return { on: mOn, t: A && Math.round(A.currentTime * 10) / 10, paused: A ? A.paused : null }; }, _snd: { setup: setupAudio, boom: boom, lift: lift, on: function () { sound = true; }, program: program, reset: function () { live = []; lastBoom = -1; } }, open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
 })();
