@@ -108,6 +108,8 @@
 (function(){ if (document.querySelector('script[src^="take_months.js"]')) return; var s=document.createElement('script'); s.src='take_months.js?v=dec18c'; s.defer=true; document.head.appendChild(s); })();
 /* dec20: live board can't get stuck on a position nobody posted (live_fix.js) */
 (function(){ if (document.querySelector('script[src^="live_fix.js"]')) return; var s=document.createElement('script'); s.src='live_fix.js?v=dec20c'; s.defer=true; document.head.appendChild(s); })();
+/* dec22: pay estimate checked against a real stub — tier as of each docket's date, T2 clerk rate (pay_fix.js) */
+(function(){ if (document.querySelector('script[src^="pay_fix.js"]')) return; var s=document.createElement('script'); s.src='pay_fix.js?v=dec22a'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="jl_calroll.js"]')) return; var s=document.createElement('script'); s.src='jl_calroll.js?v=dec12a'; s.defer=true; document.head.appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="quiet_dom.js"]')) return; var s=document.createElement('script'); s.src='quiet_dom.js?v=dec12a'; (document.head||document.documentElement).appendChild(s); })();
 (function(){ if (document.querySelector('script[src^="dk_camfix.js"]')) return; var s=document.createElement('script'); s.src='dk_camfix.js?v=dec12a'; s.defer=true; document.head.appendChild(s); })();

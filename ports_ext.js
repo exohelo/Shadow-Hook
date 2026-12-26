@@ -1108,14 +1108,16 @@
   mo.observe(H, { attributes: true, attributeFilter: ["class"] });
 })();
 
-/* #xmasdates(nov27) — Christmas runs the day after Thanksgiving through Dec 29, every year: Thanksgiving and November end
+/* #nydates(dec25) — Christmas ends at midnight on Dec 25; New Year runs Dec 26 to Jan 2 (EXO). It was Dec 29 / Dec 30. */
+/* #xmasdates(nov27) — Christmas runs the day after Thanksgiving through Dec 25, every year: Thanksgiving and November end
    on the 26th, Xmas starts the 27th. Patches window.SEASONS here (index.html is too big to re-upload) and re-applies. */
 (function () {
   function fix() {
     var S = window.SEASONS; if (!S || !S.length) return false;
     S.forEach(function (x) {
       if (x.id === "thanksgiving" || x.id === "november") x.to = [11, 26];
-      if (x.id === "xmas") { x.from = [11, 27]; x.to = [12, 29]; }
+      if (x.id === "xmas") { x.from = [11, 27]; x.to = [12, 25]; }
+      if (x.id === "newyear") { x.from = [12, 26]; x.to = [1, 2]; }
     });
     try { window.applySeason && window.applySeason(); } catch (e) {}
     return true;
@@ -1646,10 +1648,10 @@
 
 /* #xmaspin(nov29) — the season is picked in index.html's <head> before this file loads, from the dates there (which still say
    November) or a saved switch. On a slow or no connection the start-up screen showed Thanksgiving. During Christmas (Nov 27 to
-   Dec 29) the phone now remembers "xmas" as its saved switch, so the next start-up opens in Christmas straight away. Only when the
-   live switch is "auto"; a Keymaster preview passes straight through. After Dec 29 it goes back to "auto". */
+   Dec 25) the phone now remembers "xmas" as its saved switch, so the next start-up opens in Christmas straight away. Only when the
+   live switch is "auto"; a Keymaster preview passes straight through. After Dec 25 it goes back to "auto". */
 (function () {
-  function inXmas() { var n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate(); return md >= 1127 && md <= 1229; }
+  function inXmas() { var n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate(); return md >= 1127 && md <= 1225; }
   function pin() {
     try {
       var f = window._seasonFlag || "auto", k = "shadowhook_season_km", cur = localStorage.getItem(k);
@@ -1664,6 +1666,27 @@
     w.__xmPin = true; window.setSeasonFlag = w; return true;
   }
   if (!wrap()) { var t = setInterval(function () { if (wrap()) { clearInterval(t); pin(); } }, 500); setTimeout(function () { clearInterval(t); }, 30000); }
+  pin(); setInterval(pin, 60000);
+})();
+
+/* #nypin(dec25) — same trick for New Year (Dec 26 to Jan 2): index.html's <head> still says Christmas on the 26th and nothing on
+   the 27th-29th, so the phone remembers "newyear" and the next start-up opens in New Year. Back to "auto" after Jan 2. */
+(function () {
+  function inNY() { var n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate(); return md >= 1226 || md <= 102; }
+  var seen = false;   // the live switch itself was set to "newyear" (a Keymaster preview): leave it alone
+  function pin() {
+    try {
+      var f = window._seasonFlag || "auto", k = "shadowhook_season_km", cur = localStorage.getItem(k);
+      if (inNY()) { if ((f === "auto" || f === "newyear") && (cur == null || cur === "auto")) localStorage.setItem(k, "newyear"); }
+      else if (cur === "newyear" && !seen) { localStorage.setItem(k, "auto"); if (f === "newyear") { window._seasonFlag = "auto"; try { window.applySeason && window.applySeason(); } catch (e) {} } }
+    } catch (e) {}
+  }
+  function wrap() {
+    var o = window.setSeasonFlag; if (typeof o !== "function" || o.__nyPin) return !!o;
+    var w = function (v) { var r = o.apply(this, arguments); seen = v === "newyear"; pin(); return r; };
+    w.__nyPin = true; if (o.__xmPin) w.__xmPin = true; window.setSeasonFlag = w; return true;
+  }
+  if (!wrap()) { var t = setInterval(function () { if (wrap()) { clearInterval(t); pin(); } }, 700); setTimeout(function () { clearInterval(t); }, 30000); }
   pin(); setInterval(pin, 60000);
 })();
 
@@ -1784,10 +1807,11 @@
     try {
       var d = new Date(), day = (d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25));
       var xm = /(^|\s)(season-xmas|xmas)(\s|$)/.test(document.documentElement.className + " " + (document.body ? document.body.className : "")) ||
-               (d.getMonth() === 10 && d.getDate() >= 27) || (d.getMonth() === 11 && d.getDate() <= 29);
-      var off = xm && !day;
+               (d.getMonth() === 10 && d.getDate() >= 27) || (d.getMonth() === 11 && d.getDate() <= 25);
+      var ny = !xm && d.getMonth() === 11 && d.getDate() >= 26;   // "Happy New Year" waits for Jan 1
+      var off = (xm && !day) || ny;
       document.documentElement.classList.toggle("xg-off", off);
-      if (off) localStorage.setItem("shadowhook_greeted", "xmas|" + d.toDateString());   // the card's own "already greeted today" mark
+      if (off) localStorage.setItem("shadowhook_greeted", (ny ? "newyear|" : "xmas|") + d.toDateString());   // the card's own "already greeted today" mark
     } catch (e) {}
   }
   tick(); setInterval(tick, 20000);
