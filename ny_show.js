@@ -76,39 +76,71 @@
     if (r.children[2].textContent !== c) r.children[2].textContent = c;
   }
 
-  /* ---------- sound, made on the phone ---------- */
-  var AC = null, out = null, noise = null, sound = false;
+  /* ---------- sound, made on the phone ----------
+     #nysound(dec25) — rebuilt: the first version had a tuned low note (phone speakers dropped the low part, leaving a metal "pan") and
+     hissy crackles. A real shell has no note in it at all: a sharp crack, then noise that gets duller as it rolls away, then echoes. So
+     every sound here is shaped noise only, drawn once into a few buffers, with most of its strength where a phone speaker can play it. */
+  function noiseHit(o, sr, at, len, fc, env, gain) {       // noise through a soft lowpass whose cutoff falls over time; no resonance, so no ring
+    var a1 = 0, a2 = 0, a3 = 0, h = 0, m = 0, mt = 1, i0 = Math.floor(at * sr), n = Math.min(o.length - i0, Math.floor(len * sr));
+    for (var i = 0; i < n; i++) {
+      var t = i / sr, f = fc(t), k = 1 - Math.exp(-6.2832 * f / sr), x = Math.random() * 2 - 1;
+      a1 += (x - a1) * k; a2 += (a1 - a2) * k; a3 += (a2 - a3) * k; h += (a3 - h) * .011;      // the last step drops what no phone can play
+      if (i % 1500 === 0) mt = .65 + Math.random() * .7; m += (mt - m) * .0012;               // the uneven roll of thunder
+      o[i0 + i] += (a3 - h) * Math.sqrt(sr / (3 * f)) * env(t) * (t < .05 ? 1 : m) * gain;
+    }
+  }
+  function drawBoom(sr, big, tight) {
+    var o = new Float32Array(Math.floor(sr * (big ? 3.4 : tight ? 1 : 2.4))), r = Math.random, e = Math.exp, i, mx = 0, L = o.length;
+    noiseHit(o, sr, 0, .25, function (t) { return 900 + 5200 * e(-t / .018); }, function (t) { return Math.min(1, t / .0012) * e(-t / .032); }, tight ? 1.5 : 1.15);                      // the crack
+    noiseHit(o, sr, .004, 2.2, function (t) { return 210 + 900 * e(-t / .09) + 240 * e(-t / .5); }, function (t) { return Math.min(1, t / .006) * (.75 * e(-t / .16) + (tight ? .12 : .3) * e(-t / (big ? .75 : tight ? .22 : .5))); }, 1.25); // the body, rolling off
+    for (i = 0; i < (big ? 5 : tight ? 1 : 3); i++) { var d = .16 + i * .21 + r() * .16; noiseHit(o, sr, d, 1.5, function (t) { return 230 + 260 * e(-t / .2); }, function (t) { return Math.min(1, t / .05) * e(-t / .34); }, .3 * Math.pow(.72, i)); } // echoes off the harbor
+    for (i = 0; i < L; i++) { o[i] = Math.tanh(o[i] * 1.7); if (i > L - sr * .3) o[i] *= (L - i) / (sr * .3); mx = Math.max(mx, Math.abs(o[i])); }
+    for (i = 0; i < L; i++) o[i] /= mx; return o;
+  }
+  function drawCrackle(sr) {                                // dozens of tiny dry pops, bunched in the middle, each a different size
+    var o = new Float32Array(Math.floor(sr * 1.9)), r = Math.random, i, mx = 0;
+    for (i = 0; i < 85; i++) (function (at, g, f, w) { noiseHit(o, sr, at, .05, function (t) { return f * Math.exp(-t / .012) + 500; }, function (t) { return Math.exp(-t / w); }, g); })(.05 + (r() + r() + r()) / 3 * 1.6, .15 + Math.pow(r(), 3), 1500 + r() * 2600, .0018 + r() * .004);
+    for (i = 0; i < o.length; i++) { o[i] = Math.tanh(o[i]); mx = Math.max(mx, Math.abs(o[i])); } for (i = 0; i < o.length; i++) o[i] /= mx; return o;
+  }
+  function drawLift(sr) {                                   // the soft thump of the mortar
+    var o = new Float32Array(Math.floor(sr * .5)), i, mx = 0;
+    noiseHit(o, sr, 0, .45, function (t) { return 260 + 420 * Math.exp(-t / .03); }, function (t) { return Math.min(1, t / .004) * Math.exp(-t / .07); }, 1);
+    for (i = 0; i < o.length; i++) mx = Math.max(mx, Math.abs(o[i])); for (i = 0; i < o.length; i++) o[i] /= mx; return o;
+  }
+  var AC = null, out = null, SFX = null, sound = false;
+  var RATE = 22050, RAW = [], PLAN = ["lift", "big", "small", "tight", "crackle", "small", "tight", "big", "small", "tight", "crackle", "tight", "crackle", "small"];
+  function drawNext() {                                     // one sound at a time, so opening the show never stalls a slow phone
+    if (RAW.length >= PLAN.length) return false; var k = PLAN[RAW.length];
+    RAW.push([k, k === "lift" ? drawLift(RATE) : k === "crackle" ? drawCrackle(RATE) : drawBoom(RATE, k === "big", k === "tight")]); addSound(RAW[RAW.length - 1]); return true;
+  }
+  function addSound(r) { if (!AC) return; var b = AC.createBuffer(1, r[1].length, RATE); b.getChannelData(0).set(r[1]); (SFX[r[0]] = SFX[r[0]] || []).push(b); }
+  function prepare() { if (drawNext()) setTimeout(prepare, 60); }
+  function setupAudio(ctx) {
+    AC = ctx; out = AC.createGain(); out.gain.value = .85; var cp = AC.createDynamicsCompressor();
+    cp.threshold.value = -12; cp.knee.value = 12; cp.ratio.value = 4; cp.attack.value = .006; cp.release.value = .16; out.connect(cp); cp.connect(AC.destination);
+    SFX = {}; RAW.forEach(addSound); while (RAW.length < 5) drawNext(); if (AC.startRendering) while (drawNext()); else prepare();
+  }
   function audioOn() {
-    try {
-      if (!AC) {
-        AC = new (window.AudioContext || window.webkitAudioContext)(); out = AC.createGain(); out.gain.value = .55;
-        var cp = AC.createDynamicsCompressor(); out.connect(cp); cp.connect(AC.destination);
-        noise = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); var a = noise.getChannelData(0); for (var i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
-      }
-      AC.resume(); sound = true;
-    } catch (e) { sound = false; }
+    try { if (!AC) setupAudio(new (window.AudioContext || window.webkitAudioContext)()); AC.resume(); sound = true; if (!S || S.t < 0) play("big", .02, .5, .5, 1); } catch (e) { sound = false; }
     sndLabel();
   }
   function audioOff() { sound = false; try { AC && AC.suspend(); } catch (e) {} sndLabel(); }
   function sndLabel() { var b = D.getElementById("nySnd"); if (b) { b.textContent = sound ? "🔊 Sound on" : "🔇 Tap for sound"; b.setAttribute("aria-pressed", sound); } }
-  function burstNoise(when, dur, f0, f1, vol, pan, type) {
-    var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noise; f.type = type || "lowpass";
-    f.frequency.setValueAtTime(f0, when); f.frequency.exponentialRampToValueAtTime(f1, when + dur);
-    g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(.001, when + dur);
-    s.connect(f); f.connect(g); if (AC.createStereoPanner) { var p = AC.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(out); } else g.connect(out);
-    s.start(when, Math.random()); s.stop(when + dur + .05);
+  var live = [];                                            // end times of what's playing
+  function play(kind, delay, vol, x, rate) {
+    var t = AC.currentTime, a = SFX[kind]; if (!a) return; live = live.filter(function (e) { return e > t; }); if (live.length > 14) return;
+    var s = AC.createBufferSource(), g = AC.createGain(), b = a[Math.floor(Math.random() * a.length)]; s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol / Math.sqrt(1 + live.length * .22);
+    s.connect(g); if (AC.createStereoPanner) { var p = AC.createStereoPanner(); p.pan.value = (x - .5) * 1.1; g.connect(p); p.connect(out); } else g.connect(out);
+    s.start(t + delay); live.push(t + delay + b.duration / rate * .55);
   }
+  function ready() { return sound && AC && SFX && (AC.state !== "suspended" || !!AC.startRendering); }
   var lastBoom = 0;
-  function boom(size, x, crackle) {
-    if (!sound || !AC || AC.state !== "running") return;
-    var t = AC.currentTime; if (t - lastBoom < .05) return; lastBoom = t;
-    var w = t + .12, v = Math.min(1, .35 + size * .45), pan = (x - .5) * 1.2;
-    var o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(95, w); o.frequency.exponentialRampToValueAtTime(32, w + .4);
-    g.gain.setValueAtTime(v, w); g.gain.exponentialRampToValueAtTime(.001, w + .55); o.connect(g); g.connect(out); o.start(w); o.stop(w + .6);
-    burstNoise(w, .9, 1500, 90, v * .7, pan);
-    if (crackle) for (var i = 0; i < 12; i++) burstNoise(w + .5 + Math.random() * 1.1, .035, 5200, 3000, .16, pan, "highpass");
+  function boom(size, x, crackle, soft) {
+    if (!ready()) return; var t = AC.currentTime, r = Math.random; if (t - lastBoom < .07) return; lastBoom = t;
+    if (soft) play("small", .1, .22, x, 1.25 + r() * .3); else play(live.length > 5 ? (size > 1.3 ? "big" : "tight") : size > 1 ? "big" : "small", .16 + r() * .1, Math.min(1, .45 + size * .4), x, .84 + r() * .28);
+    if (crackle) play("crackle", .55 + r() * .2, soft ? .12 : .26, x, .85 + r() * .3);
   }
-  function whistle(x) { if (sound && AC && AC.state === "running") burstNoise(AC.currentTime, .8, 500, 2400, .05, (x - .5) * 1.2, "bandpass"); }
+  function lift(x) { if (ready()) play("lift", 0, .2, x, .9 + Math.random() * .25); }
 
   /* ---------- the show ---------- */
   var COL = { gold: "#ffd36b", white: "#fff6e0", red: "#ff4d57", blue: "#5b8cff", green: "#5df08d", violet: "#b57bff", pink: "#ff7ac8", teal: "#4fe3e0", orange: "#ff9640" };
@@ -154,6 +186,7 @@
     // 5. finale
     for (t = 103.5; t < 114.5; t += .16) add(t, r(.05, .95), r(.35, .95), R() < .5 ? "crackle" : R() < .6 ? "mum" : "peony", [R() < .5 ? "gold" : rc(), "white"], r(.7, 1.15));
     for (var j = 0; j < 7; j++) add(115.4 + j * .07, .08 + j * .14, .74 + .14 * Math.sin(j / 6 * Math.PI), "willow", ["gold"], 1.45);
+    P.forEach(function (e) { if (e.t > 4 && e.t < 115 && e.k !== "comet" && e.k !== "hook") e.t += (R() - .5) * (e.t < 22 ? 1.1 : e.t < 79 ? .6 : .3); });      // no crew fires to a metronome
     P.sort(function (a, b) { return a.t - b.t; }); return P;
   }
   var CAPS = [[1.2, 7, function () { return "HAPPY NEW YEAR"; }], [23, 28, function () { return "To every hand on the hook"; }], [49, 53, function () { return "The Order of The Shadow Hook"; }], [79, 84, function () { return "Same hands. New book."; }]];
@@ -176,7 +209,7 @@
       else if (b.id === "nySnd") sound ? audioOff() : audioOn();
       else if (b.dataset.a === "again") { var s = sound; open("replay"); if (s) audioOn(); }
     });
-    sndLabel(); size(); requestAnimationFrame(function () { el.classList.add("in"); }); el.querySelector("#nyX").focus({ preventScroll: true });
+    sndLabel(); size(); requestAnimationFrame(function () { el.classList.add("in"); }); setTimeout(prepare, 700); el.querySelector("#nyX").focus({ preventScroll: true });
     try { navigator.wakeLock && navigator.wakeLock.request("screen").then(function (w) { if (S && S.el === el) S.wl = w; else w.release(); }).catch(function () {}); } catch (e) {}
     S.raf = requestAnimationFrame(frame);
   }
@@ -239,13 +272,13 @@
     else if (e.k === "comet") ball(14, 90, c0, .9, 2, 60, 1.6, 1);
     var h = COL[c0]; S.sky = [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; S.skyA = Math.min(.34, S.skyA + .13 * s);
     S.fl = { x: x, y: y, a: 1, s: s, c: h };
-    if (!S.mute) boom(s, e.x, e.k === "crackle" || e.k === "comet");
+    if (!S.mute) boom(s, e.x, e.k === "crackle" || e.k === "comet", e.k === "comet");
   }
   function step(dt) {
     var i, p, t = S.t += dt;
     while (S.up < S.prog.length && S.prog[S.up].t - 1.1 <= t) {      // launch
       var e = S.prog[S.up++], ty = S.wat - e.h * S.wat * .92, rise = Math.max(.05, e.t - t), sy = S.wat - 4;
-      ty = Math.max(S.H * .1, ty); S.sh.push({ e: e, x: e.x * S.W, y: sy, y0: sy, y1: ty, t0: t, r: rise }); if (!S.mute && e.k !== "comet") whistle(e.x);
+      ty = Math.max(S.H * .1, ty); S.sh.push({ e: e, x: e.x * S.W, y: sy, y0: sy, y1: ty, t0: t, r: rise }); if (!S.mute && e.k !== "comet") lift(e.x);
     }
     for (i = S.sh.length - 1; i >= 0; i--) {
       var s = S.sh[i], z = Math.min(1, (t - s.t0) / s.r), ny = s.y0 + (s.y1 - s.y0) * (1 - (1 - z) * (1 - z));
@@ -320,5 +353,5 @@
   }
   function boot() { row(); setInterval(tick, 1000); if (fake) open("count"); }
   if (D.body) boot(); else D.addEventListener("DOMContentLoaded", boot);
-  window.__nyShow = { v: "dec25a", open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
+  window.__nyShow = { v: "dec25b", _snd: { setup: setupAudio, boom: boom, lift: lift, on: function () { sound = true; }, program: program, reset: function () { live = []; lastBoom = -1; } }, open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
 })();
