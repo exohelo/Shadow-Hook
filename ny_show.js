@@ -1,0 +1,324 @@
+/* ny_show.js — #nyshow(dec25) New Year countdown and a 2-minute fireworks show (EXO).
+   - Dec 26 to Dec 31: a one-row countdown at the top of the Board, to midnight Los Angeles time.
+   - Dec 31, last 60 seconds: the countdown takes over the screen if the app is open (✕ closes it). At midnight the show runs.
+     Every phone gets the same show at the same moment; opening late joins it where it is.
+   - Jan 1 and 2: the row becomes "watch the fireworks". It never opens by itself then.
+   - Sound is made on the phone (no file to download) and is off until you tap it.
+   - Nothing runs while it's closed except one light timer. Hidden when the season theme is switched off.
+   Preview, on that tab only: theshadowhook.com/?ny=test (12 seconds to midnight) or ?ny=show (straight to the show). */
+(function () {
+  "use strict";
+  if (window.__nyShow) return;
+  var LEN = 120, D = document, H = D.documentElement;
+  var qp = (/[?&]ny=(test|show)\b/.exec(location.search) || [])[1] || "";
+  var skew = 0;                                   // phone clock vs. the server's
+  function now() { return Date.now() + skew; }
+  function laYear(ms) { return new Date(ms - 8 * 36e5).getUTCFullYear(); }          // PST all winter
+  function midnight(y) { return Date.UTC(y, 0, 1, 8); }
+  var fake = qp ? Date.now() + (qp === "test" ? 12000 : 0) : 0;
+  function target() {                              // the midnight that matters: the next one, or the one just passed (first 2 days)
+    if (fake) return fake;
+    var y = laYear(now()), m = midnight(y); return now() - m < 2 * 864e5 ? m : midnight(y + 1);
+  }
+  function year() { return fake ? laYear(Date.now() + 20 * 864e5) : laYear(target() + 1000); }
+  function themeOff() { try { return localStorage.getItem("shadowhook_theme") === "off" || window._seasonFlag === "off"; } catch (e) { return false; } }
+  function inWindow() { var d = target() - now(); return d < 6 * 864e5 && d > -2 * 864e5; }
+  try {
+    if (!fake) fetch("/robots.txt?ny=" + Date.now(), { method: "HEAD", cache: "no-store" }).then(function (r) {
+      var t = Date.parse(r.headers.get("date") || ""); if (t && Math.abs(t + 500 - Date.now()) > 3000) skew = t + 500 - Date.now();
+    }).catch(function () {});
+  } catch (e) {}
+
+  /* ---------- look ---------- */
+  var css = D.createElement("style");
+  css.textContent =
+    "#nyRow{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,214,120,.45);background:#0b1030 linear-gradient(100deg,#0b1030,#1b1650 60%,#3a2a12);color:#fff;font:inherit;text-align:left;cursor:pointer}" +
+    "#nyRow[hidden]{display:none}#nyRow .i{font-size:20px;line-height:1}#nyRow .t{flex:1;min-width:0;font-weight:700;font-size:14px;letter-spacing:.02em;color:#ffe9a8!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    "#nyRow .c{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff!important}#nyRow:focus-visible{outline:3px solid #ffe9a8;outline-offset:2px}" +
+    "#nyFull{position:fixed;inset:0;z-index:2147483000;background:#04061a;overflow:hidden;color:#fff;touch-action:manipulation;user-select:none;-webkit-user-select:none;opacity:0;transition:opacity .5s}" +
+    "#nyFull.in{opacity:1}#nyFull canvas{position:absolute;inset:0;width:100%;height:100%;display:block}" +
+    "#nyFull button{font:inherit;color:#fff;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:rgba(4,6,26,.6);border-radius:999px;min-height:44px;padding:0 18px;font-weight:700;font-size:15px}" +
+    "#nyFull button:focus-visible{outline:3px solid #ffe9a8;outline-offset:2px}" +
+    "#nyX{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:44px;padding:0!important}" +
+    "#nySnd{position:absolute;left:14px;top:calc(14px + env(safe-area-inset-top))}" +
+    "#nyMid{position:absolute;left:0;right:0;top:30%;text-align:center;pointer-events:none;padding:0 20px}" +
+    "#nyMid .k{font-size:16px;font-weight:700;letter-spacing:.08em;color:#ffe9a8}" +
+    "#nyMid .n{font-family:Anton,'Bebas Neue',Impact,sans-serif;font-size:min(46vw,230px);line-height:1.05;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 34px rgba(255,214,120,.65)}" +
+    "#nyMid .n.p{animation:nyP .9s ease-out}@keyframes nyP{from{transform:scale(1.35);opacity:.2}to{transform:none;opacity:1}}" +
+    "#nyCap{position:absolute;left:0;right:0;bottom:calc(24% + env(safe-area-inset-bottom));text-align:center;padding:0 24px;pointer-events:none;font-family:Anton,'Bebas Neue',Impact,sans-serif;font-size:min(9vw,44px);line-height:1.15;letter-spacing:.02em;text-shadow:0 2px 14px #000,0 0 30px rgba(4,6,26,.9);opacity:0;transition:opacity .9s}#nyCap.on{opacity:1}" +
+    "#nyEnd{position:absolute;left:0;right:0;top:32%;text-align:center;padding:0 24px;display:none}#nyEnd.on{display:block}" +
+    "#nyEnd h2{margin:0;font-family:Anton,'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:min(13vw,64px);line-height:1.1;color:#ffe9a8}#nyEnd p{margin:12px 0 24px;font-size:17px;line-height:1.4}#nyEnd div{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}" +
+    "@media (prefers-reduced-motion:reduce){#nyMid .n.p{animation:none}}";
+  (D.head || H).appendChild(css);
+
+  /* ---------- the one-row countdown ---------- */
+  function two(n) { return (n < 10 ? "0" : "") + n; }
+  function left(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    return (d ? d + "d " : "") + two(h) + ":" + two(m) + ":" + two(s % 60);
+  }
+  function row() {
+    var r = D.getElementById("nyRow"), show = !themeOff() && inWindow() && !fake;
+    if (!show) { if (r) r.hidden = true; return; }
+    if (!r || !r.isConnected) {
+      var scr = D.getElementById("scr-board"), at = D.getElementById("wireCard"); if (!scr) return;
+      r = D.createElement("button"); r.type = "button"; r.id = "nyRow";
+      r.innerHTML = '<span class="i" aria-hidden="true">🎆</span><span class="t"></span><span class="c"></span>';
+      r.addEventListener("click", function () {
+        if (target() - now() > 0) open("count"); else open("replay");
+      });
+      if (at && at.parentNode === scr) scr.insertBefore(r, at); else scr.insertBefore(r, scr.firstChild);
+    }
+    r.hidden = false;
+    if (D.hidden) return;
+    var ms = target() - now(), t = ms > 0 ? "Countdown to " + year() : "Happy New Year " + year(), c = ms > 0 ? left(ms) : "▶ Fireworks";
+    if (r.children[1].textContent !== t) r.children[1].textContent = t;
+    if (r.children[2].textContent !== c) r.children[2].textContent = c;
+  }
+
+  /* ---------- sound, made on the phone ---------- */
+  var AC = null, out = null, noise = null, sound = false;
+  function audioOn() {
+    try {
+      if (!AC) {
+        AC = new (window.AudioContext || window.webkitAudioContext)(); out = AC.createGain(); out.gain.value = .55;
+        var cp = AC.createDynamicsCompressor(); out.connect(cp); cp.connect(AC.destination);
+        noise = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); var a = noise.getChannelData(0); for (var i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+      }
+      AC.resume(); sound = true;
+    } catch (e) { sound = false; }
+    sndLabel();
+  }
+  function audioOff() { sound = false; try { AC && AC.suspend(); } catch (e) {} sndLabel(); }
+  function sndLabel() { var b = D.getElementById("nySnd"); if (b) { b.textContent = sound ? "🔊 Sound on" : "🔇 Tap for sound"; b.setAttribute("aria-pressed", sound); } }
+  function burstNoise(when, dur, f0, f1, vol, pan, type) {
+    var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noise; f.type = type || "lowpass";
+    f.frequency.setValueAtTime(f0, when); f.frequency.exponentialRampToValueAtTime(f1, when + dur);
+    g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(.001, when + dur);
+    s.connect(f); f.connect(g); if (AC.createStereoPanner) { var p = AC.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(out); } else g.connect(out);
+    s.start(when, Math.random()); s.stop(when + dur + .05);
+  }
+  var lastBoom = 0;
+  function boom(size, x, crackle) {
+    if (!sound || !AC || AC.state !== "running") return;
+    var t = AC.currentTime; if (t - lastBoom < .05) return; lastBoom = t;
+    var w = t + .12, v = Math.min(1, .35 + size * .45), pan = (x - .5) * 1.2;
+    var o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(95, w); o.frequency.exponentialRampToValueAtTime(32, w + .4);
+    g.gain.setValueAtTime(v, w); g.gain.exponentialRampToValueAtTime(.001, w + .55); o.connect(g); g.connect(out); o.start(w); o.stop(w + .6);
+    burstNoise(w, .9, 1500, 90, v * .7, pan);
+    if (crackle) for (var i = 0; i < 12; i++) burstNoise(w + .5 + Math.random() * 1.1, .035, 5200, 3000, .16, pan, "highpass");
+  }
+  function whistle(x) { if (sound && AC && AC.state === "running") burstNoise(AC.currentTime, .8, 500, 2400, .05, (x - .5) * 1.2, "bandpass"); }
+
+  /* ---------- the show ---------- */
+  var COL = { gold: "#ffd36b", white: "#fff6e0", red: "#ff4d57", blue: "#5b8cff", green: "#5df08d", violet: "#b57bff", pink: "#ff7ac8", teal: "#4fe3e0", orange: "#ff9640" };
+  var KEYS = Object.keys(COL);
+  function rng(seed) { return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+  function textPts(txt, n) {
+    var c = D.createElement("canvas"), g = c.getContext("2d"); c.width = 480; c.height = 170; g.font = "900 150px Anton,Impact,'Arial Black',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 7; g.lineJoin = "round";
+    var w = 0, i, gap = 20; for (i = 0; i < txt.length; i++) w += g.measureText(txt[i]).width + (i ? gap : 0);
+    var x = 240 - w / 2; g.textAlign = "left"; for (i = 0; i < txt.length; i++) { g.strokeText(txt[i], x, 88); x += g.measureText(txt[i]).width + gap; }     // outlined numbers read best in sparks
+    return pick(g, c, n, w / 2);
+  }
+  function hookPts(n) {                            // a cargo hook
+    var c = D.createElement("canvas"), g = c.getContext("2d"); c.width = 260; c.height = 340; g.lineWidth = 26; g.lineCap = "round";
+    g.beginPath(); g.arc(150, 46, 26, 0, 7); g.stroke(); g.beginPath(); g.moveTo(150, 78); g.lineTo(150, 190); g.arc(100, 215, 70, -.35, Math.PI * .98); g.stroke();
+    return pick(g, c, n, 170);
+  }
+  function pick(g, c, n, half) {
+    var d = g.getImageData(0, 0, c.width, c.height).data, a = [], R = rng(7);
+    for (var y = 0; y < c.height; y += 5) for (var x = 0; x < c.width; x += 5) if (d[(y * c.width + x) * 4 + 3] > 128) a.push([(x - c.width / 2) / half, (y - c.height / 2) / half]);
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a.slice(0, n);
+  }
+  /* the program: [second it bursts, x 0-1, height 0-1 (1 = top), kind, colors, size] — the same on every phone */
+  function program() {
+    var R = rng(2027), P = [], t;
+    function add(t, x, h, k, c, s) { P.push({ t: t, x: x, h: h, k: k, c: c, s: s || 1 }); }
+    function rc() { return KEYS[Math.floor(R() * KEYS.length)]; }
+    function r(a, b) { return a + R() * (b - a); }
+    // 1. midnight: the year in lights, then slow gold willows over the harbor
+    add(.3, .5, .72, "year", ["gold"], 1); add(.3, .12, .5, "peony", ["white"], .7); add(.3, .88, .5, "peony", ["white"], .7);
+    for (t = 4.2; t < 22; t += 1.3) add(t, r(.18, .82), r(.62, .9), R() < .7 ? "willow" : "peony", [R() < .7 ? "gold" : "white"], r(.85, 1.2));
+    // 2. color: big round shells, rings, two-tone
+    for (t = 23; t < 48; t += .62) add(t, r(.12, .88), r(.5, .92), ["mum", "ring", "peony", "pistil", "crackle"][Math.floor(R() * 5)], [rc(), rc()], r(.75, 1.15));
+    add(48.6, .5, .7, "hook", ["gold"], 1);
+    // 3. off the cranes: low comets fanning from both sides, palms and splitting shells above
+    for (t = 53; t < 78; t += 1.15) {
+      var side = Math.round((t - 53) / 1.15) % 2, c = rc();
+      for (var i = 0; i < 5; i++) add(t + i * .12, side ? .9 - i * .1 : .1 + i * .1, .22 + i * .05, "comet", [c], .5);
+      add(t + .8, r(.2, .8), r(.62, .92), R() < .5 ? "palm" : "split", [rc(), rc()], r(.95, 1.2)); add(t + .35, r(.12, .88), r(.45, .7), R() < .5 ? "ring" : "crackle", [rc(), rc()], r(.6, .85));
+    }
+    // 4. the build
+    for (t = 79; t < 102; t += .4) add(t, r(.1, .9), r(.45, .95), ["mum", "pistil", "ring", "crackle", "willow", "split"][Math.floor(R() * 6)], [rc(), rc()], r(.7, 1.1));
+    // 5. finale
+    for (t = 103.5; t < 114.5; t += .16) add(t, r(.05, .95), r(.35, .95), R() < .5 ? "crackle" : R() < .6 ? "mum" : "peony", [R() < .5 ? "gold" : rc(), "white"], r(.7, 1.15));
+    for (var j = 0; j < 7; j++) add(115.4 + j * .07, .08 + j * .14, .74 + .14 * Math.sin(j / 6 * Math.PI), "willow", ["gold"], 1.45);
+    P.sort(function (a, b) { return a.t - b.t; }); return P;
+  }
+  var CAPS = [[1.2, 7, function () { return "HAPPY NEW YEAR"; }], [23, 28, function () { return "To every hand on the hook"; }], [49, 53, function () { return "The Order of The Shadow Hook"; }], [79, 84, function () { return "Same hands. New book."; }]];
+
+  var S = null;                                    // the running screen
+  function open(mode) {
+    close(true);
+    var el = D.createElement("div"); el.id = "nyFull"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "New Year countdown and fireworks");
+    el.innerHTML = '<canvas id="nyBg"></canvas><canvas id="nyFx"></canvas><div id="nyMid"><div class="k"></div><div class="n" aria-live="off"></div></div><div id="nyCap"></div>' +
+      '<div id="nyEnd"><h2></h2><p>Be safe out there. See you on the board.</p><div><button type="button" data-a="again">Watch again</button><button type="button" data-a="close">Close</button></div></div>' +
+      '<button type="button" id="nySnd"></button><button type="button" id="nyX" aria-label="Close">✕</button>';
+    D.body.appendChild(el);
+    S = { el: el, mode: mode, t0: mode === "count" ? target() : now(), p: [], q: 1, slow: 0, prog: null, next: 0, t: 0, last: 0, raf: 0, sky: [0, 0, 0], skyA: 0, prev: D.activeElement };
+    S.bg = el.querySelector("#nyBg"); S.fx = el.querySelector("#nyFx"); S.b = S.bg.getContext("2d"); S.g = S.fx.getContext("2d");
+    S.buf = D.createElement("canvas"); S.f = S.buf.getContext("2d");
+    el.querySelector("#nyEnd h2").textContent = "HAPPY NEW YEAR " + year();
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.id === "nyX" || b.dataset.a === "close") close();
+      else if (b.id === "nySnd") sound ? audioOff() : audioOn();
+      else if (b.dataset.a === "again") { var s = sound; open("replay"); if (s) audioOn(); }
+    });
+    sndLabel(); size(); requestAnimationFrame(function () { el.classList.add("in"); }); el.querySelector("#nyX").focus({ preventScroll: true });
+    try { navigator.wakeLock && navigator.wakeLock.request("screen").then(function (w) { if (S && S.el === el) S.wl = w; else w.release(); }).catch(function () {}); } catch (e) {}
+    S.raf = requestAnimationFrame(frame);
+  }
+  function close(quiet) {
+    if (!S) return; cancelAnimationFrame(S.raf); try { S.wl && S.wl.release(); } catch (e) {}
+    var el = S.el, p = S.prev; S = null; el.remove();
+    if (!quiet) { closedFor = target(); audioOff(); try { p && p.focus && p.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  var closedFor = 0;
+  D.addEventListener("keydown", function (e) { if (S && e.key === "Escape") close(); });
+  window.addEventListener("resize", function () { S && size(); });
+
+  function size() {
+    var w = S.el.clientWidth || innerWidth, h = S.el.clientHeight || innerHeight, r = Math.min(window.devicePixelRatio || 1, 1.5);
+    S.W = w; S.H = h; S.r = r; S.wat = h * .84; S.u = 1.18 * Math.min(w, h * .62) / 390;
+    [S.bg, S.fx, S.buf].forEach(function (c) { c.width = Math.round(w * r); c.height = Math.round(h * r); });
+    S.b.setTransform(r, 0, 0, r, 0, 0); S.f.setTransform(r, 0, 0, r, 0, 0); S.f.lineCap = "round"; harbor(); S.p.length = 0;
+  }
+  function harbor() {
+    var g = S.b, w = S.W, h = S.H, y = S.wat, R = rng(13), k = Math.max(.75, S.u), i, q = g.createLinearGradient(0, 0, 0, y);
+    q.addColorStop(0, "#03041a"); q.addColorStop(.7, "#0c1238"); q.addColorStop(1, "#241f4d"); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    for (i = 0; i < 90; i++) { g.fillStyle = "rgba(255,255,255," + (.15 + R() * .5) + ")"; g.fillRect(R() * w, R() * y * .8, 1.2, 1.2); }
+    q = g.createLinearGradient(0, y, 0, h); q.addColorStop(0, "#0b1034"); q.addColorStop(1, "#02030f"); g.fillStyle = q; g.fillRect(0, y, w, h - y);
+    // bridge
+    g.strokeStyle = "#0a0e2c"; g.fillStyle = "#0a0e2c"; g.lineWidth = 2.5 * k; var bx = w * .5, by = y - 26 * k, sp = 88 * k;
+    g.beginPath(); g.moveTo(0, by); g.lineTo(w, by); g.stroke(); [-1, 1].forEach(function (s) { g.fillRect(bx + s * sp * .5 - 2.5 * k, by - 40 * k, 5 * k, 66 * k); });
+    g.lineWidth = 1.6 * k; g.beginPath(); g.moveTo(bx - sp * 1.25, by); g.quadraticCurveTo(bx - sp * .75, by - 6 * k, bx - sp * .5, by - 40 * k); g.quadraticCurveTo(bx, by + 30 * k, bx + sp * .5, by - 40 * k); g.quadraticCurveTo(bx + sp * .75, by - 6 * k, bx + sp * 1.25, by); g.stroke();
+    for (i = -9; i <= 9; i++) { g.fillStyle = "#7fd0ff"; g.fillRect(bx + i * sp * .13, by - 2, 1.6, 1.6); }
+    // cranes and stacks
+    function crane(x, s, f) {
+      g.strokeStyle = "#060922"; g.fillStyle = "#060922"; g.lineWidth = 4 * s; g.beginPath();
+      g.moveTo(x - 14 * s, y); g.lineTo(x - 11 * s, y - 62 * s); g.moveTo(x + 14 * s, y); g.lineTo(x + 11 * s, y - 62 * s); g.moveTo(x - 14 * s, y - 26 * s); g.lineTo(x + 14 * s, y - 26 * s);
+      g.moveTo(x - 30 * s * f, y - 62 * s); g.lineTo(x + 64 * s * f, y - 62 * s); g.moveTo(x, y - 62 * s); g.lineTo(x, y - 96 * s); g.stroke();
+      g.lineWidth = 1.6 * s; g.beginPath(); g.moveTo(x, y - 95 * s); g.lineTo(x + 60 * s * f, y - 62 * s); g.moveTo(x, y - 95 * s); g.lineTo(x - 28 * s * f, y - 62 * s); g.stroke();
+      g.fillStyle = "#ff5a5f"; g.fillRect(x - 1.3 * s, y - 99 * s, 2.6 * s, 2.6 * s); g.fillRect(x + 63 * s * f, y - 65 * s, 2.2 * s, 2.2 * s);
+    }
+    crane(w * .09, 1.05 * k, 1); crane(w * .27, .82 * k, 1); crane(w * .91, 1.05 * k, -1); crane(w * .74, .82 * k, -1);
+    var tones = ["#1a1f4a", "#2a1d3c", "#14304a", "#2b2540"], cw = 17 * k, ch = 7 * k;
+    for (var x = 0; x < w; x += cw) { var n = Math.abs(x / w - .5) > .2 ? 1 + Math.floor(R() * 3) : R() < .35 ? 1 : 0; for (i = 0; i < n; i++) { g.fillStyle = tones[Math.floor(R() * 4)]; g.fillRect(x + .6, y - (i + 1) * ch, cw - 1.2, ch - 1); } }
+    g.fillStyle = "#04061a"; g.fillRect(0, y - 1, w, 2.5);
+  }
+
+  /* particles: x,y,vx,vy,life,max,color,drag,gravity,width,flag */
+  function put(x, y, vx, vy, life, c, k, gr, w, fl, sp) { if (S.p.length < 2400 * S.q + 200) S.p.push({ x: x, y: y, vx: vx, vy: vy, l: life, m: life, c: c, k: k, g: gr, w: w, f: fl || 0, s: sp || 0 }); }
+  function burst(e, x, y) {
+    var u = S.u, q = S.q, s = e.s, c0 = e.c[0], c1 = e.c[1] || c0, i, a, v, n, R = Math.random, T = 6.2832;
+    function ball(n, sp, c, life, k, gr, w, fl, even) { n = Math.round(n * q); for (i = 0; i < n; i++) { a = R() * T; var z = R() * 2 - 1, rr = Math.sqrt(1 - z * z); v = sp * u * s * (even ? .94 + R() * .1 : .35 + R() * .7); put(x, y, Math.cos(a) * rr * v, (even ? z : Math.sin(a) * rr) * v, life * (.8 + R() * .4), c, k, gr * u, w, fl); } }
+    if (e.k === "year" || e.k === "hook") {
+      var pts = e.k === "year" ? textPts(String(year()), 900) : hookPts(600), W = S.W * (e.k === "year" ? .43 : .34);
+      if (S.W > S.H) W = S.H * .42;
+      pts.forEach(function (p) { put(x, y, p[0] * W * 3, p[1] * W * 3, 4.4 + R() * .9, R() < .08 ? "white" : c0, 3, 0, 1.9, 4); });
+    } else if (e.k === "willow") ball(130, 210, c0, 3.3, 1.35, 62, 1.5, 0);
+    else if (e.k === "peony") ball(110, 250, c0, 1.8, 1.9, 60, 2);
+    else if (e.k === "mum") { ball(130, 265, c0, 2.2, 1.8, 58, 1.7, 0, true); ball(30, 120, c1, 1.5, 1.8, 50, 1.8); }
+    else if (e.k === "pistil") { ball(95, 270, c0, 2, 1.9, 58, 1.8, 0, true); ball(60, 110, c1, 1.7, 1.9, 50, 2); }
+    else if (e.k === "crackle") { ball(80, 250, c0, 1.7, 1.9, 60, 1.6, 1); }
+    else if (e.k === "ring") { n = Math.round(56 * q); var ti = R() * 1.2 - .6, sq = .35 + R() * .5; for (i = 0; i < n; i++) { a = i / n * T; v = 250 * u * s; var cx = Math.cos(a) * v, cy = Math.sin(a) * v * sq; put(x, y, cx * Math.cos(ti) - cy * Math.sin(ti), cx * Math.sin(ti) + cy * Math.cos(ti), 1.9, c0, 1.9, 50 * u, 2.1); } ball(36, 100, c1, 1.4, 1.9, 50, 1.8); }
+    else if (e.k === "palm") { n = 13; for (i = 0; i < n; i++) { a = i / n * T + R() * .2; v = 250 * u * s; put(x, y, Math.cos(a) * v, Math.sin(a) * v - 40 * u, 2.5, c0, 1.3, 95 * u, 3.4, 2); } }
+    else if (e.k === "split") { n = 9; for (i = 0; i < n; i++) { a = i / n * T; v = 250 * u * s; put(x, y, Math.cos(a) * v, Math.sin(a) * v, .75, c0, 1.6, 40 * u, 2.6, 3, c1); } }
+    else if (e.k === "comet") ball(14, 90, c0, .9, 2, 60, 1.6, 1);
+    var h = COL[c0]; S.sky = [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; S.skyA = Math.min(.34, S.skyA + .13 * s);
+    S.fl = { x: x, y: y, a: 1, s: s, c: h };
+    if (!S.mute) boom(s, e.x, e.k === "crackle" || e.k === "comet");
+  }
+  function step(dt) {
+    var i, p, t = S.t += dt;
+    while (S.up < S.prog.length && S.prog[S.up].t - 1.1 <= t) {      // launch
+      var e = S.prog[S.up++], ty = S.wat - e.h * S.wat * .92, rise = Math.max(.05, e.t - t), sy = S.wat - 4;
+      ty = Math.max(S.H * .1, ty); S.sh.push({ e: e, x: e.x * S.W, y: sy, y0: sy, y1: ty, t0: t, r: rise }); if (!S.mute && e.k !== "comet") whistle(e.x);
+    }
+    for (i = S.sh.length - 1; i >= 0; i--) {
+      var s = S.sh[i], z = Math.min(1, (t - s.t0) / s.r), ny = s.y0 + (s.y1 - s.y0) * (1 - (1 - z) * (1 - z));
+      line(s.x, s.y, s.x, ny, "gold", 3, 2); s.y = ny; if (z >= 1) { S.sh.splice(i, 1); burst(s.e, s.x, s.y1); }
+    }
+    var P = S.p, n = 0, len = P.length;
+    for (i = 0; i < len; i++) {
+      p = P[i]; p.l -= dt;
+      if (p.l <= 0) { if (p.f === 3) for (var j = 0; j < Math.round(12 * S.q); j++) { var a = Math.random() * 6.28, v = (60 + Math.random() * 60) * S.u; put(p.x, p.y, Math.cos(a) * v, Math.sin(a) * v, 1.1, p.s, 1.8, 50 * S.u, 1.7); } continue; }
+      var d = Math.exp(-p.k * dt), x0 = p.x, y0 = p.y, f = p.l / p.m; p.vx *= d; p.vy = p.vy * d + (p.f === 4 && f > .45 ? 0 : p.f === 4 ? 26 * S.u : p.g) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      P[n++] = p; if (p.y > S.wat) { p.l = 0; continue; }
+      var br = f > .55 ? 3 : f > .32 ? 2 : f > .14 ? 1 : 0;
+      if (p.f === 1 && f < .5) { if (Math.random() < .3) line(p.x, p.y, p.x + 1, p.y + 1, "white", 3, 2.4); }      // crackle
+      else if (p.f === 4) line(p.x, p.y, p.x + .6, p.y + .6, p.c, Math.random() < .1 ? 0 : Math.min(br, 1), 2);                // letters twinkle in place
+      else line(x0, y0, p.x, p.y, br === 3 && f > .9 ? "white" : p.c, br, p.w);
+    }
+    for (i = len; i < P.length; i++) P[n++] = P[i]; P.length = n; S.skyA *= Math.exp(-2.4 * dt);
+  }
+  /* strokes are grouped by color, brightness and width, so a frame is a few dozen draws and not thousands */
+  function line(x0, y0, x1, y1, c, b, w) { var k = c + "|" + b + "|" + (Math.round(w * 2) / 2), a = S.L[k] || (S.L[k] = []); a.push(x0, y0, x1, y1); }
+  var BR = [.16, .4, .75, 1];
+  function flush(dt) {
+    var f = S.f, k, a, i; S.fd = (S.fd || 0) + dt;
+    if (S.fd > .03) { f.globalCompositeOperation = "destination-out"; f.globalAlpha = 1; f.fillStyle = "rgba(0,0,0," + (1 - Math.exp(-4.2 * S.fd)).toFixed(3) + ")"; f.fillRect(0, 0, S.W, S.H); S.fd = 0; }      // bigger, fewer steps leave no gray ghosts
+    f.globalCompositeOperation = "lighter";
+    if (S.fl) { var F = S.fl, R = 95 * S.u * F.s, q = f.createRadialGradient(F.x, F.y, 0, F.x, F.y, R); q.addColorStop(0, "rgba(255,255,255,.95)"); q.addColorStop(.2, F.c); q.addColorStop(1, "rgba(0,0,0,0)"); f.globalAlpha = .55; f.fillStyle = q; f.fillRect(F.x - R, F.y - R, R * 2, R * 2); S.fl = null; }
+    for (k in S.L) { a = S.L[k]; if (!a.length) continue; var m = k.split("|"); f.strokeStyle = COL[m[0]]; f.globalAlpha = BR[+m[1]]; f.lineWidth = +m[2]; f.beginPath(); for (i = 0; i < a.length; i += 4) { f.moveTo(a[i], a[i + 1]); f.lineTo(a[i + 2], a[i + 3]); } f.stroke(); a.length = 0; }
+  }
+  function paint() {
+    var g = S.g, r = S.r, W = S.fx.width, HH = S.fx.height, wy = Math.round(S.wat * r); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, HH);
+    if (S.skyA > .01) { g.fillStyle = "rgba(" + S.sky.join(",") + "," + (S.skyA * .45).toFixed(3) + ")"; g.fillRect(0, 0, W, HH); }
+    g.drawImage(S.buf, 0, 0, W, wy, 0, 0, W, wy);
+    g.save(); g.globalAlpha = .42; g.translate(Math.sin(S.t * 1.7) * 2, wy); g.scale(1, -1); g.drawImage(S.buf, 0, 0, W, wy, 0, -(HH - wy), W, HH - wy); g.restore();   // on the water
+  }
+  function start(at) {
+    S.prog = program(); S.up = 0; S.sh = []; S.L = {}; S.p.length = 0; S.t = Math.max(-1.2, at - 5);
+    while (S.up < S.prog.length && S.prog[S.up].t - 1.1 < S.t) S.up++;
+    S.mute = true; while (S.t < at - .02) { step(1 / 30); flush(1 / 30); } S.mute = false; S.fl = null;
+    S.el.querySelector("#nyMid").style.display = "none"; S.el.querySelector("#nyEnd").classList.remove("on");
+  }
+  function frame() {
+    if (!S) return; var me = S; S.raf = requestAnimationFrame(frame); if (D.hidden) return;
+    var T = (now() - S.t0) / 1000, ms = performance.now(), dt = S.last ? (ms - S.last) / 1000 : .016; S.last = ms;
+    if (T < -1.2) return count(-T);
+    if (T > LEN) return finish();
+    if (T < 0) count(-T);
+    if (!S.prog || T - S.t > 1.5) { start(T); if (T < 0) S.el.querySelector("#nyMid").style.display = ""; return; }
+    if (T >= 0 && S.el.querySelector("#nyMid").style.display !== "none") S.el.querySelector("#nyMid").style.display = "none";
+    dt = Math.max(.001, T - S.t); var nn = dt > .05 ? 2 : 1; for (var i = 0; i < nn; i++) step(dt / nn); flush(dt); paint();
+    if (dt > .036) { if (++S.slow > 12 && S.q > .35) { S.q = Math.max(.35, S.q - .15); S.slow = 0; } } else if (S.slow > 0) S.slow -= .5;                                  // slow phone: fewer sparks
+    var c = CAPS.filter(function (c) { return T >= c[0] && T < c[1]; })[0], el = S.el.querySelector("#nyCap"); if (c && el.textContent !== c[2]()) el.textContent = c[2](); el.classList.toggle("on", !!c);
+    if (me !== S) return;
+  }
+  function count(s) {
+    var k = S.el.querySelector("#nyMid .k"), n = S.el.querySelector("#nyMid .n"), txt = s <= 60 ? String(Math.ceil(s)) : left(s * 1000), lb = s <= 60 ? "HERE COMES " + year() : "COUNTDOWN TO " + year();
+    if (k.textContent !== lb) k.textContent = lb;
+    if (n.textContent !== txt) { n.textContent = txt; n.style.fontSize = s <= 60 ? "" : "min(17vw,96px)"; if (s <= 10) { n.classList.remove("p"); void n.offsetWidth; n.classList.add("p"); } }
+  }
+  function finish() {
+    if (S.done) return; S.done = true; cancelAnimationFrame(S.raf); S.g.setTransform(1, 0, 0, 1, 0, 0); S.g.clearRect(0, 0, S.fx.width, S.fx.height);
+    S.el.querySelector("#nyMid").style.display = "none"; S.el.querySelector("#nyCap").classList.remove("on"); S.el.querySelector("#nyEnd").classList.add("on"); try { S.wl && S.wl.release(); } catch (e) {}
+  }
+
+  /* ---------- the one timer ---------- */
+  function busy() {                                // don't cover the camera, a video or half-written text
+    try { var a = D.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value) return true; var v = D.querySelectorAll("video"); for (var i = 0; i < v.length; i++) if (!v[i].paused && (v[i].srcObject || !v[i].muted)) return true; } catch (e) {} return false;
+  }
+  function calm() { try { return matchMedia("(prefers-reduced-motion:reduce)").matches; } catch (e) { return false; } }
+  function tick() {
+    row(); if (S || D.hidden || fake) return;
+    var d = target() - now(); if (d <= 60000 && d > -(LEN - 5) * 1000 && closedFor !== target() && !themeOff() && !calm() && !busy()) open("count");
+  }
+  function boot() { row(); setInterval(tick, 1000); if (fake) open("count"); }
+  if (D.body) boot(); else D.addEventListener("DOMContentLoaded", boot);
+  window.__nyShow = { v: "dec25a", open: open, close: close, state: function () { return S && { t: S.t, n: S.p.length, q: S.q }; }, seek: function (t) { if (S) { S.t0 = now() - t * 1000; S.done = false; start(t); step(.016); flush(.016); paint(); } } };
+})();
